@@ -5,14 +5,13 @@ import com.paradoxdevs.grocery.api.response.StoreReadResponse;
 import com.paradoxdevs.grocery.api.response.StoreResponse;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface StoreService {
     StoreResponse create(StoreRequest storeRequest);
 
-    Optional<StoreResponse> updateById(Long id, StoreRequest storeRequest);
+    StoreResponse updateById(Long id, StoreRequest storeRequest);
 
-    Optional<StoreReadResponse> findById(Long id);
+    StoreReadResponse findById(Long id);
 
     boolean deleteById(Long id);
 

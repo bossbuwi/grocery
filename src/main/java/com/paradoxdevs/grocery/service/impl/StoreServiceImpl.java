@@ -8,6 +8,8 @@ import com.paradoxdevs.grocery.dto.StoreDto;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.exception.ResourceHasChildrenException;
+import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
+import com.paradoxdevs.grocery.repository.BasketRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
 import com.paradoxdevs.grocery.service.StoreService;
@@ -17,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -25,13 +26,16 @@ import java.util.stream.Collectors;
 public class StoreServiceImpl implements StoreService {
     private final StoreRepository storeRepository;
     private final PriceRepository priceRepository;
+    private final BasketRepository basketRepository;
 
     public StoreServiceImpl(
             StoreRepository storeRepository,
-            PriceRepository priceRepository
+            PriceRepository priceRepository,
+            BasketRepository basketRepository
     ) {
         this.storeRepository = storeRepository;
         this.priceRepository = priceRepository;
+        this.basketRepository = basketRepository;
     }
 
     @Override
@@ -44,7 +48,7 @@ public class StoreServiceImpl implements StoreService {
     }
 
     @Override
-    public Optional<StoreResponse> updateById(Long id, StoreRequest storeRequest) {
+    public StoreResponse updateById(Long id, StoreRequest storeRequest) {
         return storeRepository.findById(id)
                 .map(store -> {
                     store.setName(storeRequest.getName());
@@ -53,29 +57,33 @@ public class StoreServiceImpl implements StoreService {
                     return updatedStore;
                 })
                 .map(this::toDto)
-                .map(this::toResponse);
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Store"));
     }
 
     @Override
-    public Optional<StoreReadResponse> findById(Long id) {
+    public StoreReadResponse findById(Long id) {
         return storeRepository.findById(id)
-                .map(store -> toReadResponses(List.of(store)).getFirst());
+                .map(store -> toReadResponses(List.of(store)).getFirst())
+                .orElseThrow(() -> new ResourceNotFoundException("Store"));
     }
 
     @Override
     @Transactional
     public boolean deleteById(Long id) {
-        Optional<Store> store = storeRepository.findById(id);
-        if (store.isEmpty()) {
-            return false;
-        }
+        Store store = storeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Store"));
 
         long priceCount = priceRepository.countByStoreId(id);
         if (priceCount > 0) {
             throw new ResourceHasChildrenException(priceCount, "Price");
         }
 
-        storeRepository.delete(store.get());
+        long basketCount = basketRepository.countByStoreId(id);
+        if (basketCount > 0) {
+            throw new ResourceHasChildrenException(basketCount, "Basket");
+        }
+
+        storeRepository.delete(store);
         log.info("Deleted store id={}", id);
         return true;
     }

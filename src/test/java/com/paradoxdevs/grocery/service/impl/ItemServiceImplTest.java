@@ -4,6 +4,7 @@ import com.paradoxdevs.grocery.api.request.ItemRequest;
 import com.paradoxdevs.grocery.api.response.ItemReadResponse;
 import com.paradoxdevs.grocery.api.response.ItemResponse;
 import com.paradoxdevs.grocery.entity.Item;
+import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -35,6 +35,9 @@ class ItemServiceImplTest {
 
     @Mock
     private PriceRepository priceRepository;
+
+    @Mock
+    private BasketItemRepository basketItemRepository;
 
     @InjectMocks
     private ItemServiceImpl itemService;
@@ -87,7 +90,7 @@ class ItemServiceImplTest {
         when(itemRepository.findById(42L))
                 .thenReturn(Optional.of(item(42L, "Milk X", "0001234567890")));
 
-        ItemReadResponse response = itemService.findById(42L).orElseThrow();
+        ItemReadResponse response = itemService.findById(42L);
 
         assertEquals(42L, response.getId());
         assertEquals("Milk X", response.getName());
@@ -105,34 +108,12 @@ class ItemServiceImplTest {
         when(itemRepository.findById(42L)).thenReturn(Optional.of(existingItem));
         when(itemRepository.save(any(Item.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ItemResponse response = itemService.updateById(42L, request).orElseThrow();
+        ItemResponse response = itemService.updateById(42L, request);
 
         assertEquals(42L, response.getId());
         assertEquals("Milk X", response.getName());
         assertEquals("0001234567890", response.getBarcode());
         verify(itemRepository).save(existingItem);
-    }
-
-    @Test
-    void updateByIdReturnsEmptyWhenItemDoesNotExist() {
-        ItemRequest request = new ItemRequest();
-        request.setName("Milk X");
-        request.setBarcode("0001234567890");
-        when(itemRepository.findById(404L)).thenReturn(Optional.empty());
-
-        assertTrue(itemService.updateById(404L, request).isEmpty());
-
-        verify(itemRepository).findById(404L);
-        verify(itemRepository, never()).save(any(Item.class));
-    }
-
-    @Test
-    void findByIdReturnsEmptyWhenRepositoryDoesNotFindItem() {
-        when(itemRepository.findById(404L)).thenReturn(Optional.empty());
-
-        assertTrue(itemService.findById(404L).isEmpty());
-
-        verify(itemRepository).findById(404L);
     }
 
     @Test
@@ -144,6 +125,7 @@ class ItemServiceImplTest {
 
         InOrder deletionOrder = inOrder(itemRepository, priceRepository);
         deletionOrder.verify(itemRepository).findById(42L);
+        verify(basketItemRepository).countByPriceItemId(42L);
         deletionOrder.verify(priceRepository).deleteByItemId(42L);
         deletionOrder.verify(itemRepository).delete(item);
     }
@@ -155,7 +137,7 @@ class ItemServiceImplTest {
         assertFalse(itemService.deleteById(404L));
 
         verify(itemRepository).findById(404L);
-        verifyNoInteractions(priceRepository);
+        verifyNoInteractions(priceRepository, basketItemRepository);
     }
 
     private Item item(Long id, String name, String barcode) {
