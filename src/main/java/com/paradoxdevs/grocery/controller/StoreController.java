@@ -39,9 +39,7 @@ public class StoreController {
 
     @GetMapping("/store/{id}")
     public ResponseEntity<StoreReadResponse> findStoreById(@PathVariable Long id) {
-        return storeService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(storeService.findById(id));
     }
 
     @PutMapping("/store/{id}")
@@ -49,15 +47,12 @@ public class StoreController {
             @PathVariable Long id,
             @Valid @RequestBody StoreRequest storeRequest
     ) {
-        return storeService.updateById(id, storeRequest)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(storeService.updateById(id, storeRequest));
     }
 
     @DeleteMapping("/store/{id}")
     public ResponseEntity<Void> deleteStore(@PathVariable Long id) {
-        return storeService.deleteById(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        storeService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

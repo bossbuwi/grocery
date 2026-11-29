@@ -39,9 +39,7 @@ public class ItemController {
 
     @GetMapping("/item/{id}")
     public ResponseEntity<ItemReadResponse> findItemById(@PathVariable Long id) {
-        return itemService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(itemService.findById(id));
     }
 
     @PutMapping("/item/{id}")
@@ -49,15 +47,12 @@ public class ItemController {
             @PathVariable Long id,
             @Valid @RequestBody ItemRequest itemRequest
     ) {
-        return itemService.updateById(id, itemRequest)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(itemService.updateById(id, itemRequest));
     }
 
     @DeleteMapping("/item/{id}")
     public ResponseEntity<Void> deleteItem(@PathVariable Long id) {
-        return itemService.deleteById(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        itemService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

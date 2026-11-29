@@ -10,7 +10,7 @@ public enum ErrorCode {
     REQUEST_VALIDATION_ERROR(103, "Request validation error."),
     INVALID_CREDENTIALS(104, "Username or password is incorrect."),
     RESOURCE_ALREADY_EXISTS(105, "The %s: %s already exists."),
-    RESOURCE_NOT_FOUND(106, "The requested resource was not found."),
+    RESOURCE_NOT_FOUND(106, "The requested %s resource was not found."),
     RESOURCE_HAS_CHILDREN(107, "The requested resource has %s %s."),
     BASKET_CLOSED(108, "The basket is closed and cannot be changed."),
     BASKET_ITEM_NOT_PRICED(109, "No price is recorded for this item at the basket's store."),

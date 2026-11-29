@@ -34,9 +34,10 @@ public class BasketController {
 
     @GetMapping("/basket/{id}")
     public ResponseEntity<BasketResponse> findById(@PathVariable Long id) {
-        return basketService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(basketService.findById(id));
+//        return basketService.findById(id)
+//                .map(ResponseEntity::ok)
+//                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/basket")

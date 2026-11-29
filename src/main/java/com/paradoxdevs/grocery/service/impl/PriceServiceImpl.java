@@ -79,7 +79,7 @@ public class PriceServiceImpl implements PriceService {
         }
 
         Price price = existingPrice.get();
-        long basketItemCount = basketItemRepository.countByPrice_Id(id);
+        long basketItemCount = basketItemRepository.countByPriceId(id);
         if (basketItemCount > 0
                 && (!price.getItem().getId().equals(request.getItemId())
                 || !price.getStore().getId().equals(request.getStoreId()))) {
@@ -110,7 +110,7 @@ public class PriceServiceImpl implements PriceService {
             return false;
         }
 
-        long basketItemCount = basketItemRepository.countByPrice_Id(id);
+        long basketItemCount = basketItemRepository.countByPriceId(id);
         if (basketItemCount > 0) {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }

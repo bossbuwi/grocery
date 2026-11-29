@@ -13,7 +13,7 @@ public interface BasketService {
 
     List<BasketResponse> findAll();
 
-    Optional<BasketResponse> findById(Long id);
+    BasketResponse findById(Long id);
 
     Optional<BasketResponse> addItem(Long basketId, BasketAddItemRequest request);
 

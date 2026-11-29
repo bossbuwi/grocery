@@ -14,6 +14,7 @@ import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.exception.BasketClosedException;
 import com.paradoxdevs.grocery.error.exception.BasketItemNotPricedException;
 import com.paradoxdevs.grocery.error.exception.BasketQuantityLimitException;
+import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.BasketRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
@@ -82,8 +83,9 @@ public class BasketServiceImpl implements BasketService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<BasketResponse> findById(Long id) {
-        return basketRepository.findById(id).map(this::toResponse);
+    public BasketResponse findById(Long id) {
+        return basketRepository.findById(id).map(this::toResponse).orElseThrow(() -> new ResourceNotFoundException("Basket"));
+//        return basketRepository.findById(id).map(this::toResponse);
     }
 
     @Override
@@ -170,7 +172,7 @@ public class BasketServiceImpl implements BasketService {
         requireActive(basket);
 
         Optional<BasketItem> basketItem = basketItemRepository
-                .findByBasket_IdAndPrice_Item_Id(basketId, itemId);
+                .findByBasketIdAndPriceItemId(basketId, itemId);
         if (basketItem.isEmpty()) {
             return Optional.empty();
         }
