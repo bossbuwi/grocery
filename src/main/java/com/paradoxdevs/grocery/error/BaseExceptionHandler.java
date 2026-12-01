@@ -1,6 +1,5 @@
 package com.paradoxdevs.grocery.error;
 
-import com.paradoxdevs.grocery.error.exception.InvalidCredentialsException;
 import com.paradoxdevs.grocery.error.strategy.ExceptionHandlingStrategy;
 import lombok.RequiredArgsConstructor;
 

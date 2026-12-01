@@ -1,0 +1,265 @@
+.price-form {
+  display: grid;
+  gap: 18px;
+  padding: 22px 26px 26px;
+}
+
+.price-form__item {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid #e6ebe3;
+  border-radius: 11px;
+  background: #f8faf6;
+}
+
+.price-form__item-label {
+  color: #8a9b87;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.price-form__item strong {
+  overflow-wrap: anywhere;
+  color: #334436;
+  font-size: 13px;
+}
+
+.price-form__item > span:last-child:not(.price-form__item-label) {
+  color: #858e84;
+  font-size: 11px;
+}
+
+.price-form__field {
+  display: grid;
+  gap: 7px;
+}
+
+.price-form__label {
+  color: #465448;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.price-form__input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid #dfe5dc;
+  border-radius: 10px;
+  background: #fff;
+  color: #334436;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.price-form__input:focus {
+  border-color: #75936f;
+  outline: 0;
+  box-shadow: 0 0 0 4px rgb(117 147 111 / 12%);
+}
+
+.price-form__input[aria-invalid="true"] {
+  border-color: #c56d62;
+}
+
+.price-form__amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.price-form__hint {
+  margin: 0;
+  color: #858e84;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.price-form__error {
+  margin: -7px 0 0;
+  color: #963b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.price-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.price-form__actions button,
+.price-form__navigate {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.price-form__cancel {
+  border: 1px solid #dfe5dc;
+  background: #fff;
+  color: #59665a;
+}
+
+.price-form__cancel:hover:not(:disabled) {
+  background: #f5f8f1;
+}
+
+.price-form__submit,
+.price-form__navigate {
+  border: 1px solid #315d3d;
+  background: #315d3d;
+  color: #fff;
+}
+
+.price-form__submit:hover:not(:disabled),
+.price-form__navigate:hover {
+  border-color: #264d32;
+  background: #264d32;
+}
+
+.price-form__actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.price-form__actions button:focus-visible,
+.price-form__navigate:focus-visible,
+.price-form__message button:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
+.price-form__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: price-form-spin 700ms linear infinite;
+}
+
+.price-form__status {
+  margin: 0;
+  padding: 24px 26px 28px;
+  color: #758175;
+  font-size: 13px;
+}
+
+.price-form__message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 22px 26px 26px;
+  padding: 13px 14px;
+  border: 1px solid #efd0cb;
+  border-radius: 11px;
+  background: #fff8f6;
+  color: #963b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.price-form__message button {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #85352f;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.price-form__message button:hover {
+  background: rgb(150 59 53 / 7%);
+}
+
+.price-form__empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 28px 26px 30px;
+  text-align: center;
+}
+
+.price-form__empty-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  background: #e8f0df;
+  color: #315d3d;
+}
+
+.price-form__empty-icon svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.price-form__empty h3 {
+  margin: 14px 0 6px;
+  color: #334436;
+  font-size: 14px;
+}
+
+.price-form__empty p {
+  max-width: 320px;
+  margin: 0;
+  color: #7d867c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.price-form__navigate {
+  margin-top: 18px;
+}
+
+@keyframes price-form-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .price-form {
+    gap: 16px;
+    padding: 19px 20px 22px;
+  }
+
+  .price-form__status {
+    padding: 22px 20px 24px;
+  }
+
+  .price-form__message {
+    align-items: flex-start;
+    margin: 19px 20px 22px;
+  }
+
+  .price-form__empty {
+    padding: 25px 20px 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-form__spinner {
+    animation-duration: 1.5s;
+  }
+}

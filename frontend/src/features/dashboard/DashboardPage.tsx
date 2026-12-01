@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import BrandMark from "../../shared/components/BrandMark";
+import ItemFormDialog from "../items/components/ItemFormDialog";
+import ItemPreview from "../items/components/ItemPreview";
+import type { ItemResponse } from "../items/itemApi";
+import StoreFormDialog from "../stores/components/StoreFormDialog";
+import StorePreview from "../stores/components/StorePreview";
+import type { StoreResponse } from "../stores/storeApi";
 import StatCard from "./components/StatCard";
 import { getDashboardSummary } from "./dashboardApi";
 import type { DashboardSummary } from "./dashboardApi";
@@ -8,19 +13,40 @@ import "./DashboardPage.css";
 
 type DashboardPageProps = {
   accessToken: string;
-  onSignOut: () => void;
+  onNavigateToItems: () => void;
+  onNavigateToStores: () => void;
+  onItemCreated: (item: ItemResponse) => void;
+  onStoreCreated: (store: StoreResponse) => void;
+  refreshKey: number;
   username: string;
 };
 
 export default function DashboardPage({
   accessToken,
-  onSignOut,
+  onNavigateToItems,
+  onNavigateToStores,
+  onItemCreated,
+  onStoreCreated,
+  refreshKey,
   username,
 }: DashboardPageProps) {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
+  const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
+  const [isStoreDialogOpen, setIsStoreDialogOpen] = useState(false);
+  const [createdNotice, setCreatedNotice] = useState<string | null>(null);
+
+  function openStoreDialog() {
+    setCreatedNotice(null);
+    setIsStoreDialogOpen(true);
+  }
+
+  function openItemDialog() {
+    setCreatedNotice(null);
+    setIsItemDialogOpen(true);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +76,19 @@ export default function DashboardPage({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, retryCount]);
+  }, [accessToken, refreshKey, retryCount]);
+
+  function handleStoreCreated(store: StoreResponse) {
+    setIsStoreDialogOpen(false);
+    setCreatedNotice(`${store.name} was added to your stores.`);
+    onStoreCreated(store);
+  }
+
+  function handleItemCreated(item: ItemResponse) {
+    setIsItemDialogOpen(false);
+    setCreatedNotice(`${item.name} was added to your items.`);
+    onItemCreated(item);
+  }
 
   const itemIcon: ReactNode = (
     <svg viewBox="0 0 24 24" fill="none">
@@ -68,22 +106,46 @@ export default function DashboardPage({
 
   return (
     <main className="dashboard-shell">
-      <header className="dashboard-header">
-        <div className="dashboard-brand">
-          <BrandMark compact />
-          <span>Grocery</span>
-        </div>
-        <button className="dashboard-sign-out" onClick={onSignOut} type="button">
-          Sign out
-        </button>
-      </header>
-
       <section className="dashboard-content" aria-labelledby="dashboard-title">
-        <p className="eyebrow">YOUR GROCERY SPACE</p>
-        <h1 id="dashboard-title">Hello, {username}.</h1>
+        <div className="dashboard-title-row">
+          <div className="dashboard-title-group">
+            <p className="eyebrow">YOUR GROCERY SPACE</p>
+            <h1 id="dashboard-title">Hello, {username}.</h1>
+          </div>
+          <button
+            aria-label="Create basket (coming soon)"
+            className="dashboard-create-basket"
+            disabled
+            title="Basket creation is coming soon"
+            type="button"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M4 10h16l-1.4 9H5.4L4 10Z" />
+              <path d="m7 10 2-5m8 5-2-5M8 14v2m8-2v2" />
+            </svg>
+            Create Basket
+          </button>
+        </div>
         <p className="dashboard-intro">
           Welcome home. Your grocery dashboard is ready.
         </p>
+
+        {createdNotice && (
+          <div className="dashboard-success" role="status">
+            <span aria-hidden="true" className="dashboard-success__icon">
+              ✓
+            </span>
+            <span>{createdNotice}</span>
+            <button
+              aria-label="Dismiss confirmation"
+              className="dashboard-success__dismiss"
+              onClick={() => setCreatedNotice(null)}
+              type="button"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <div className="dashboard-stats" aria-busy={isLoadingSummary}>
           <StatCard
@@ -117,6 +179,20 @@ export default function DashboardPage({
           </div>
         )}
 
+        <ItemPreview
+          accessToken={accessToken}
+          onAddItem={openItemDialog}
+          onViewAll={onNavigateToItems}
+          refreshKey={refreshKey}
+        />
+
+        <StorePreview
+          accessToken={accessToken}
+          onAddStore={openStoreDialog}
+          onViewAll={onNavigateToStores}
+          refreshKey={refreshKey}
+        />
+
         <div className="dashboard-welcome-card">
           <span className="dashboard-card-icon" aria-hidden="true">
             ✓
@@ -130,6 +206,23 @@ export default function DashboardPage({
           </div>
         </div>
       </section>
+
+      {isStoreDialogOpen && (
+        <StoreFormDialog
+          accessToken={accessToken}
+          store={null}
+          onCancel={() => setIsStoreDialogOpen(false)}
+          onSaved={(store) => handleStoreCreated(store)}
+        />
+      )}
+      {isItemDialogOpen && (
+        <ItemFormDialog
+          accessToken={accessToken}
+          item={null}
+          onCancel={() => setIsItemDialogOpen(false)}
+          onSaved={handleItemCreated}
+        />
+      )}
     </main>
   );
 }

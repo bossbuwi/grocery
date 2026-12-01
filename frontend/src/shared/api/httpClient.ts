@@ -19,13 +19,28 @@ async function getApiError(response: Response): Promise<string> {
   return "We couldn't complete your request. Please try again.";
 }
 
-export async function requestJson<T>(
+async function requestResponse(
   path: string,
   init?: RequestInit,
-): Promise<T> {
+): Promise<Response> {
   const response = await fetch(path, init);
   if (!response.ok) {
     throw new Error(await getApiError(response));
   }
+  return response;
+}
+
+export async function requestJson<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
+  const response = await requestResponse(path, init);
   return response.json() as Promise<T>;
+}
+
+export async function requestNoContent(
+  path: string,
+  init?: RequestInit,
+): Promise<void> {
+  await requestResponse(path, init);
 }
