@@ -6,10 +6,19 @@ const pageSize = 10;
 
 type StoreDetailsProps = {
   onBack: () => void;
+  onEditPrice: (
+    itemId: number,
+    itemName: string,
+    currentPrice: number,
+  ) => void;
   store: StoreReadResponse;
 };
 
-export default function StoreDetails({ onBack, store }: StoreDetailsProps) {
+export default function StoreDetails({
+  onBack,
+  onEditPrice,
+  store,
+}: StoreDetailsProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
@@ -150,6 +159,24 @@ export default function StoreDetails({ onBack, store }: StoreDetailsProps) {
                       <span>Price</span>
                       <strong>{item.price.toFixed(2)}</strong>
                     </span>
+                    <button
+                      aria-label={`Edit ${item.name} price at ${store.name}`}
+                      className="store-details__edit-price"
+                      onClick={() =>
+                        onEditPrice(item.id, item.name, item.price)
+                      }
+                      type="button"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                      >
+                        <path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
+                        <path d="m14.8 6.7 3 3" />
+                      </svg>
+                      Edit price
+                    </button>
                   </li>
                 ))}
               </ul>

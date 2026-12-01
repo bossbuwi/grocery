@@ -4,6 +4,8 @@ import ItemDetails from "./components/ItemDetails";
 import ItemFormDialog from "./components/ItemFormDialog";
 import ItemList from "./components/ItemList";
 import PriceFormDialog from "../prices/components/PriceFormDialog";
+import PriceEditDialog from "../prices/components/PriceEditDialog";
+import type { PriceEditTarget, PriceResponse } from "../prices/priceApi";
 import type { ItemReadResponse, ItemResponse } from "./itemApi";
 import "./ItemsPage.css";
 
@@ -29,12 +31,11 @@ export default function ItemsPage({
     useState<ItemReadResponse | null>(null);
   const [selectedItemForPrice, setSelectedItemForPrice] =
     useState<ItemReadResponse | null>(null);
+  const [priceToEdit, setPriceToEdit] = useState<PriceEditTarget | null>(null);
   const [itemChangedNotice, setItemChangedNotice] = useState<string | null>(
     null,
   );
-  const [priceCreatedNotice, setPriceCreatedNotice] = useState<string | null>(
-    null,
-  );
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
 
   function handleItemSaved(item: ItemResponse) {
     const wasEditing = editingItem !== null;
@@ -71,10 +72,34 @@ export default function ItemsPage({
       return;
     }
 
-    setPriceCreatedNotice(
+    setPriceNotice(
       `Price saved for ${selectedItemForPrice.name} at ${storeName}.`,
     );
     setSelectedItemForPrice(null);
+    onCatalogChanged();
+  }
+
+  function handlePriceUpdated(price: PriceResponse) {
+    if (!priceToEdit) {
+      return;
+    }
+
+    setSelectedItemForDetails((item) =>
+      item?.id === price.itemId
+        ? {
+            ...item,
+            stores: item.stores.map((store) =>
+              store.id === price.storeId
+                ? { ...store, price: price.price }
+                : store,
+            ),
+          }
+        : item,
+    );
+    setPriceNotice(
+      `Price updated for ${priceToEdit.itemName} at ${priceToEdit.storeName}.`,
+    );
+    setPriceToEdit(null);
     onCatalogChanged();
   }
 
@@ -115,12 +140,12 @@ export default function ItemsPage({
         </div>
       )}
 
-      {priceCreatedNotice && (
+      {priceNotice && (
         <div className="items-page__success" role="status">
-          <span>{priceCreatedNotice}</span>
+          <span>{priceNotice}</span>
           <button
             aria-label="Dismiss confirmation"
-            onClick={() => setPriceCreatedNotice(null)}
+            onClick={() => setPriceNotice(null)}
             type="button"
           >
             ×
@@ -142,6 +167,15 @@ export default function ItemsPage({
       {selectedItemForDetails && (
         <ItemDetails
           item={selectedItemForDetails}
+          onEditPrice={(storeId, storeName, currentPrice) =>
+            setPriceToEdit({
+              currentPrice,
+              itemId: selectedItemForDetails.id,
+              itemName: selectedItemForDetails.name,
+              storeId,
+              storeName,
+            })
+          }
           onBack={() => setSelectedItemForDetails(null)}
         />
       )}
@@ -175,6 +209,20 @@ export default function ItemsPage({
           onCancel={() => setSelectedItemForPrice(null)}
           onCreated={handlePriceCreated}
           onNavigateToStores={onNavigateToStores}
+        />
+      )}
+
+      {priceToEdit && (
+        <PriceEditDialog
+          key={`${priceToEdit.itemId}-${priceToEdit.storeId}`}
+          accessToken={accessToken}
+          currentPrice={priceToEdit.currentPrice}
+          itemId={priceToEdit.itemId}
+          itemName={priceToEdit.itemName}
+          onCancel={() => setPriceToEdit(null)}
+          onUpdated={handlePriceUpdated}
+          storeId={priceToEdit.storeId}
+          storeName={priceToEdit.storeName}
         />
       )}
     </main>

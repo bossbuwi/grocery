@@ -35,6 +35,7 @@
 }
 
 .item-details__back:focus-visible,
+.item-details__edit-price:focus-visible,
 .item-details__no-results button:focus-visible,
 .item-details__pagination button:focus-visible {
   outline: 3px solid rgb(117 147 111 / 45%);
@@ -209,7 +210,7 @@
 .item-details__store {
   display: grid;
   min-height: 68px;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 10px 4px;
@@ -260,6 +261,36 @@
   color: #315d3d;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+.item-details__edit-price {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid #dfe5dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #315d3d;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.item-details__edit-price:hover {
+  border-color: #b7c8b3;
+  background: #f5f8f1;
+}
+
+.item-details__edit-price svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
 }
 
 .item-details__pagination {
@@ -388,7 +419,7 @@
 
 @media (max-width: 380px) {
   .item-details__store {
-    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-columns: 34px minmax(0, 1fr) auto;
   }
 
   .item-details__store-icon {
@@ -398,9 +429,16 @@
 
   .item-details__price {
     grid-column: 2;
+    grid-row: 2;
     display: flex;
     align-items: baseline;
     gap: 6px;
     text-align: left;
+  }
+
+  .item-details__edit-price {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
   }
 }

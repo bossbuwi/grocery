@@ -1,0 +1,218 @@
+.price-edit {
+  display: grid;
+  gap: 18px;
+  padding: 22px 26px 26px;
+}
+
+.price-edit__context {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid #e6ebe3;
+  border-radius: 11px;
+  background: #f8faf6;
+}
+
+.price-edit__context-label {
+  color: #8a9b87;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.price-edit__context strong {
+  overflow-wrap: anywhere;
+  color: #334436;
+  font-size: 13px;
+}
+
+.price-edit__store {
+  overflow-wrap: anywhere;
+  color: #858e84;
+  font-size: 11px;
+}
+
+.price-edit__field {
+  display: grid;
+  gap: 7px;
+}
+
+.price-edit__label {
+  color: #465448;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.price-edit__input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid #dfe5dc;
+  border-radius: 10px;
+  background: #fff;
+  color: #334436;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.price-edit__input:focus {
+  border-color: #75936f;
+  outline: 0;
+  box-shadow: 0 0 0 4px rgb(117 147 111 / 12%);
+}
+
+.price-edit__input[aria-invalid="true"] {
+  border-color: #c56d62;
+}
+
+.price-edit__hint {
+  margin: 0;
+  color: #858e84;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.price-edit__error {
+  margin: -7px 0 0;
+  color: #963b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.price-edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.price-edit__actions button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid #dfe5dc;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.price-edit__cancel {
+  background: #fff;
+  color: #59665a;
+}
+
+.price-edit__cancel:hover:not(:disabled) {
+  background: #f5f8f1;
+}
+
+.price-edit__actions .price-edit__submit {
+  border-color: #315d3d;
+  background: #315d3d;
+  color: #fff;
+}
+
+.price-edit__submit:hover:not(:disabled) {
+  background: #264d32;
+}
+
+.price-edit__actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.price-edit__actions button:focus-visible,
+.price-edit__load-error button:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
+.price-edit__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: price-edit-spin 700ms linear infinite;
+}
+
+.price-edit__status {
+  margin: 0;
+  padding: 24px 26px 28px;
+  color: #758175;
+  font-size: 13px;
+}
+
+.price-edit__load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 22px 26px 26px;
+  padding: 13px 14px;
+  border: 1px solid #efd0cb;
+  border-radius: 11px;
+  background: #fff8f6;
+  color: #963b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.price-edit__load-error button {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #85352f;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.price-edit__load-error button:hover {
+  background: rgb(150 59 53 / 7%);
+}
+
+@keyframes price-edit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .price-edit {
+    gap: 16px;
+    padding: 19px 20px 22px;
+  }
+
+  .price-edit__status {
+    padding: 22px 20px 24px;
+  }
+
+  .price-edit__load-error {
+    align-items: flex-start;
+    margin: 19px 20px 22px;
+  }
+}
+
+@media (max-width: 420px) {
+  .price-edit__actions {
+    flex-direction: column-reverse;
+  }
+
+  .price-edit__actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-edit__spinner {
+    animation-duration: 1.5s;
+  }
+}

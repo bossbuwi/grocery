@@ -3,6 +3,8 @@ import StoreDeleteDialog from "./components/StoreDeleteDialog";
 import StoreDetails from "./components/StoreDetails";
 import StoreFormDialog from "./components/StoreFormDialog";
 import StoreList from "./components/StoreList";
+import PriceEditDialog from "../prices/components/PriceEditDialog";
+import type { PriceEditTarget, PriceResponse } from "../prices/priceApi";
 import type { StoreReadResponse, StoreResponse } from "./storeApi";
 import "./StoresPage.css";
 
@@ -24,9 +26,11 @@ export default function StoresPage({
   );
   const [selectedStore, setSelectedStore] =
     useState<StoreReadResponse | null>(null);
+  const [priceToEdit, setPriceToEdit] = useState<PriceEditTarget | null>(null);
   const [storeChangedNotice, setStoreChangedNotice] = useState<string | null>(
     null,
   );
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
 
   function handleStoreSaved(
     store: StoreResponse,
@@ -54,6 +58,30 @@ export default function StoresPage({
   function handleStoreDeleted(store: StoreResponse) {
     setDeletingStore(null);
     setStoreChangedNotice(`${store.name} was deleted.`);
+    onStoreChanged();
+  }
+
+  function handlePriceUpdated(price: PriceResponse) {
+    if (!priceToEdit) {
+      return;
+    }
+
+    setSelectedStore((store) =>
+      store?.id === price.storeId
+        ? {
+            ...store,
+            items: store.items.map((item) =>
+              item.id === price.itemId
+                ? { ...item, price: price.price }
+                : item,
+            ),
+          }
+        : store,
+    );
+    setPriceNotice(
+      `Price updated for ${priceToEdit.itemName} at ${priceToEdit.storeName}.`,
+    );
+    setPriceToEdit(null);
     onStoreChanged();
   }
 
@@ -105,6 +133,19 @@ export default function StoresPage({
         </div>
       )}
 
+      {priceNotice && (
+        <div className="stores-page__success" role="status">
+          <span>{priceNotice}</span>
+          <button
+            aria-label="Dismiss confirmation"
+            onClick={() => setPriceNotice(null)}
+            type="button"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <StoreList
         accessToken={accessToken}
         isHidden={selectedStore !== null}
@@ -117,6 +158,15 @@ export default function StoresPage({
 
       {selectedStore && (
         <StoreDetails
+          onEditPrice={(itemId, itemName, currentPrice) =>
+            setPriceToEdit({
+              currentPrice,
+              itemId,
+              itemName,
+              storeId: selectedStore.id,
+              storeName: selectedStore.name,
+            })
+          }
           onBack={() => setSelectedStore(null)}
           store={selectedStore}
         />
@@ -138,6 +188,20 @@ export default function StoresPage({
           onCancel={() => setDeletingStore(null)}
           onDeleted={handleStoreDeleted}
           store={deletingStore}
+        />
+      )}
+
+      {priceToEdit && (
+        <PriceEditDialog
+          key={`${priceToEdit.itemId}-${priceToEdit.storeId}`}
+          accessToken={accessToken}
+          currentPrice={priceToEdit.currentPrice}
+          itemId={priceToEdit.itemId}
+          itemName={priceToEdit.itemName}
+          onCancel={() => setPriceToEdit(null)}
+          onUpdated={handlePriceUpdated}
+          storeId={priceToEdit.storeId}
+          storeName={priceToEdit.storeName}
         />
       )}
     </main>
