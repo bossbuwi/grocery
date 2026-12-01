@@ -154,8 +154,6 @@ export default function StoreList({
                               : `${store.items.length} priced ${
                                   store.items.length === 1 ? "item" : "items"
                                 }`}
-                            <span aria-hidden="true"> · </span>
-                            View details
                           </span>
                         </span>
                         <span
