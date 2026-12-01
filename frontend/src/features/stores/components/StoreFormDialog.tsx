@@ -1,27 +1,30 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import ModalDialog from "../../../shared/components/ModalDialog";
-import { createStore } from "../storeApi";
+import { createStore, updateStore } from "../storeApi";
 import type { StoreResponse } from "../storeApi";
 import "./StoreFormDialog.css";
 
 type StoreFormDialogProps = {
   accessToken: string;
+  store: StoreResponse | null;
   onCancel: () => void;
-  onCreated: (store: StoreResponse) => void;
+  onSaved: (store: StoreResponse, mode: "created" | "updated") => void;
 };
 
 export default function StoreFormDialog({
   accessToken,
+  store,
   onCancel,
-  onCreated,
+  onSaved,
 }: StoreFormDialogProps) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(store?.name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
+  const isEditing = store !== null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,13 +37,15 @@ export default function StoreFormDialog({
     setError(null);
     setIsSubmitting(true);
     try {
-      const store = await createStore(accessToken, normalizedName);
-      onCreated(store);
+      const savedStore = isEditing
+        ? await updateStore(accessToken, store.id, normalizedName)
+        : await createStore(accessToken, normalizedName);
+      onSaved(savedStore, isEditing ? "updated" : "created");
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "We couldn't add this store. Please try again.",
+          : `We couldn't ${isEditing ? "update" : "add"} this store. Please try again.`,
       );
       setIsSubmitting(false);
     }
@@ -48,10 +53,14 @@ export default function StoreFormDialog({
 
   return (
     <ModalDialog
-      description="Add a store to your grocery catalog. You can add prices for it later."
+      description={
+        isEditing
+          ? "Update this store's name. Saved item prices will stay connected."
+          : "Add a store to your grocery catalog. You can add prices for it later."
+      }
       isBusy={isSubmitting}
       onClose={onCancel}
-      title="Add a store"
+      title={isEditing ? "Edit store" : "Add a store"}
     >
       <form
         aria-busy={isSubmitting}
@@ -103,16 +112,20 @@ export default function StoreFormDialog({
           </button>
           <button
             className="store-form__submit"
-            disabled={isSubmitting || !name.trim()}
+            disabled={
+              isSubmitting ||
+              !name.trim() ||
+              (isEditing && name.trim() === store.name)
+            }
             type="submit"
           >
             {isSubmitting ? (
               <>
                 <span aria-hidden="true" className="store-form__spinner" />
-                Adding store...
+                {isEditing ? "Saving changes..." : "Adding store..."}
               </>
             ) : (
-              "Add store"
+              isEditing ? "Save changes" : "Add store"
             )}
           </button>
         </div>

@@ -210,8 +210,9 @@ export default function DashboardPage({
       {isStoreDialogOpen && (
         <StoreFormDialog
           accessToken={accessToken}
+          store={null}
           onCancel={() => setIsStoreDialogOpen(false)}
-          onCreated={handleStoreCreated}
+          onSaved={(store) => handleStoreCreated(store)}
         />
       )}
       {isItemDialogOpen && (

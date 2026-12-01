@@ -1,4 +1,4 @@
-import { requestJson } from "../../shared/api/httpClient";
+import { requestJson, requestNoContent } from "../../shared/api/httpClient";
 
 export type StoreResponse = {
   id: number;
@@ -27,6 +27,28 @@ export function createStore(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ name }),
+  });
+}
+
+export function updateStore(
+  accessToken: string,
+  storeId: number,
+  name: string,
+): Promise<StoreResponse> {
+  return requestJson<StoreResponse>(`/stores/store/${storeId}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function deleteStore(accessToken: string, storeId: number): Promise<void> {
+  return requestNoContent(`/stores/store/${storeId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
 }
 

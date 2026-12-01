@@ -389,6 +389,85 @@
   font-size: 11px;
 }
 
+.store-card__empty + .store-card__actions {
+  border-top: 0;
+}
+
+.store-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0ea;
+}
+
+.store-card__edit {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #dfe5dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #315d3d;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.store-card__delete {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #efd0cb;
+  border-radius: 9px;
+  background: #fff8f6;
+  color: #963b35;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.store-card__delete:hover {
+  border-color: #e2b9b3;
+  background: #fff0ed;
+}
+
+.store-card__edit:hover {
+  border-color: #b7c8b3;
+  background: #f5f8f1;
+}
+
+.store-card__edit svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.store-card__delete svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.store-card__edit:focus-visible,
+.store-card__delete:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
 .store-catalog__pagination {
   display: flex;
   align-items: center;

@@ -1,0 +1,140 @@
+.store-delete {
+  display: grid;
+  gap: 18px;
+}
+
+.store-delete__question {
+  margin: 0;
+  color: #465448;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.store-delete__question strong {
+  overflow-wrap: anywhere;
+  color: #28372c;
+}
+
+.store-delete__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid #f0dfc5;
+  border-radius: 12px;
+  background: #fffaf1;
+}
+
+.store-delete__warning-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #f5ead7;
+  color: #89663a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.store-delete__warning p {
+  margin: 0;
+  color: #75654c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.store-delete__error {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid #efd0cb;
+  border-radius: 10px;
+  background: #fff8f6;
+  color: #963b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.store-delete__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.store-delete__actions button {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.store-delete__cancel {
+  border-color: #dfe5dc;
+  background: #fff;
+  color: #59665a;
+}
+
+.store-delete__cancel:hover:not(:disabled) {
+  border-color: #b7c8b3;
+  background: #f5f8f1;
+}
+
+.store-delete__confirm {
+  background: #a63f38;
+  color: #fff;
+}
+
+.store-delete__confirm:hover:not(:disabled) {
+  background: #88312b;
+}
+
+.store-delete__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.store-delete__actions button:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
+.store-delete__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: store-delete-spin 700ms linear infinite;
+}
+
+@keyframes store-delete-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 420px) {
+  .store-delete__actions {
+    flex-direction: column-reverse;
+  }
+
+  .store-delete__actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-delete__spinner {
+    animation-duration: 1.5s;
+  }
+}

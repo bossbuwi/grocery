@@ -1,4 +1,5 @@
 import { useState } from "react";
+import StoreDeleteDialog from "./components/StoreDeleteDialog";
 import StoreFormDialog from "./components/StoreFormDialog";
 import StoreList from "./components/StoreList";
 import type { StoreResponse } from "./storeApi";
@@ -6,24 +7,61 @@ import "./StoresPage.css";
 
 type StoresPageProps = {
   accessToken: string;
-  onStoreCreated: (store: StoreResponse) => void;
+  onStoreChanged: () => void;
   refreshKey: number;
 };
 
 export default function StoresPage({
   accessToken,
-  onStoreCreated,
+  onStoreChanged,
   refreshKey,
 }: StoresPageProps) {
   const [isStoreDialogOpen, setIsStoreDialogOpen] = useState(false);
-  const [storeCreatedNotice, setStoreCreatedNotice] = useState<string | null>(
+  const [editingStore, setEditingStore] = useState<StoreResponse | null>(null);
+  const [deletingStore, setDeletingStore] = useState<StoreResponse | null>(
+    null,
+  );
+  const [storeChangedNotice, setStoreChangedNotice] = useState<string | null>(
     null,
   );
 
-  function handleStoreCreated(store: StoreResponse) {
+  function handleStoreSaved(
+    store: StoreResponse,
+    mode: "created" | "updated",
+  ) {
     setIsStoreDialogOpen(false);
-    setStoreCreatedNotice(`${store.name} was added to your stores.`);
-    onStoreCreated(store);
+    setEditingStore(null);
+    setStoreChangedNotice(
+      mode === "created"
+        ? `${store.name} was added to your stores.`
+        : `${store.name} was updated.`,
+    );
+    onStoreChanged();
+  }
+
+  function handleEditStore(store: StoreResponse) {
+    setEditingStore(store);
+    setIsStoreDialogOpen(true);
+  }
+
+  function handleDeleteStore(store: StoreResponse) {
+    setDeletingStore(store);
+  }
+
+  function handleStoreDeleted(store: StoreResponse) {
+    setDeletingStore(null);
+    setStoreChangedNotice(`${store.name} was deleted.`);
+    onStoreChanged();
+  }
+
+  function handleAddStore() {
+    setEditingStore(null);
+    setIsStoreDialogOpen(true);
+  }
+
+  function handleCancelStoreDialog() {
+    setIsStoreDialogOpen(false);
+    setEditingStore(null);
   }
 
   return (
@@ -38,7 +76,7 @@ export default function StoresPage({
         </div>
         <button
           className="stores-page__add"
-          onClick={() => setIsStoreDialogOpen(true)}
+          onClick={handleAddStore}
           type="button"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
@@ -48,12 +86,12 @@ export default function StoresPage({
         </button>
       </header>
 
-      {storeCreatedNotice && (
+      {storeChangedNotice && (
         <div className="stores-page__success" role="status">
-          <span>{storeCreatedNotice}</span>
+          <span>{storeChangedNotice}</span>
           <button
             aria-label="Dismiss confirmation"
-            onClick={() => setStoreCreatedNotice(null)}
+            onClick={() => setStoreChangedNotice(null)}
             type="button"
           >
             ×
@@ -63,15 +101,28 @@ export default function StoresPage({
 
       <StoreList
         accessToken={accessToken}
-        onAddStore={() => setIsStoreDialogOpen(true)}
+        onAddStore={handleAddStore}
+        onDeleteStore={handleDeleteStore}
+        onEditStore={handleEditStore}
         refreshKey={refreshKey}
       />
 
       {isStoreDialogOpen && (
         <StoreFormDialog
+          key={editingStore?.id ?? "new-store"}
           accessToken={accessToken}
-          onCancel={() => setIsStoreDialogOpen(false)}
-          onCreated={handleStoreCreated}
+          store={editingStore}
+          onCancel={handleCancelStoreDialog}
+          onSaved={handleStoreSaved}
+        />
+      )}
+
+      {deletingStore && (
+        <StoreDeleteDialog
+          accessToken={accessToken}
+          onCancel={() => setDeletingStore(null)}
+          onDeleted={handleStoreDeleted}
+          store={deletingStore}
         />
       )}
     </main>

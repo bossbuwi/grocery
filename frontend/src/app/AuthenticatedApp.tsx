@@ -64,7 +64,7 @@ export default function AuthenticatedApp({
         ) : activePage === "stores" ? (
           <StoresPage
             accessToken={accessToken}
-            onStoreCreated={handleCatalogChanged}
+            onStoreChanged={handleCatalogChanged}
             refreshKey={catalogRefreshKey}
           />
         ) : (

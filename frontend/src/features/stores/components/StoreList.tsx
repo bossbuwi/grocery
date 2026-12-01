@@ -1,5 +1,6 @@
 import { useState } from "react";
 import useStores from "../useStores";
+import type { StoreResponse } from "../storeApi";
 import "./StoreList.css";
 
 const pageSize = 10;
@@ -7,12 +8,16 @@ const pageSize = 10;
 type StoreListProps = {
   accessToken: string;
   onAddStore: () => void;
+  onDeleteStore: (store: StoreResponse) => void;
+  onEditStore: (store: StoreResponse) => void;
   refreshKey: number;
 };
 
 export default function StoreList({
   accessToken,
   onAddStore,
+  onDeleteStore,
+  onEditStore,
   refreshKey,
 }: StoreListProps) {
   const { error, isLoading, retry, stores } = useStores(accessToken, refreshKey);
@@ -179,6 +184,39 @@ export default function StoreList({
                             ))}
                           </ul>
                         )}
+                        <div className="store-card__actions">
+                          <button
+                            aria-label={`Edit ${store.name}`}
+                            className="store-card__edit"
+                            onClick={() => onEditStore(store)}
+                            type="button"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                            >
+                              <path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
+                              <path d="m14.8 6.7 3 3" />
+                            </svg>
+                            Edit store
+                          </button>
+                          <button
+                            aria-label={`Delete ${store.name}`}
+                            className="store-card__delete"
+                            onClick={() => onDeleteStore(store)}
+                            type="button"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                            >
+                              <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3" />
+                            </svg>
+                            Delete
+                          </button>
+                        </div>
                       </div>
                     </details>
                   </li>
