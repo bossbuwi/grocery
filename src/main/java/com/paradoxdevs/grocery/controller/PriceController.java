@@ -30,9 +30,7 @@ public class PriceController {
     public ResponseEntity<PriceResponse> create(
             @Valid @RequestBody PriceRequest request
     ) {
-        return priceService.create(request)
-                .map(response -> ResponseEntity.status(HttpStatus.CREATED).body(response))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.status(HttpStatus.CREATED).body(priceService.create(request));
     }
 
     @GetMapping({"", "/"})
@@ -42,9 +40,7 @@ public class PriceController {
 
     @GetMapping("/price/{id}")
     public ResponseEntity<PriceResponse> findById(@PathVariable Long id) {
-        return priceService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(priceService.findById(id));
     }
 
     @PutMapping("/price/{id}")
@@ -52,15 +48,12 @@ public class PriceController {
             @PathVariable Long id,
             @Valid @RequestBody PriceRequest request
     ) {
-        return priceService.updateById(id, request)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(priceService.updateById(id, request));
     }
 
     @DeleteMapping("/price/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return priceService.deleteById(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        priceService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

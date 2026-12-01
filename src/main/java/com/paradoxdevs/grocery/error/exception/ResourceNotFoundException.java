@@ -5,7 +5,7 @@ import com.paradoxdevs.grocery.error.ErrorCode;
 public class ResourceNotFoundException extends ApiException {
 
     public ResourceNotFoundException() {
-        super(ErrorCode.RESOURCE_NOT_FOUND);
+        this("requested");
     }
 
     public ResourceNotFoundException(final String specificResource) {

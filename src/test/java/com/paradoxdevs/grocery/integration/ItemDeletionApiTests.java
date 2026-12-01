@@ -3,6 +3,7 @@ package com.paradoxdevs.grocery.integration;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
+import com.paradoxdevs.grocery.error.ErrorCode;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -63,6 +65,8 @@ class ItemDeletionApiTests {
     @Test
     void returnsNotFoundWhenDeletingUnknownItem() throws Exception {
         mockMvc.perform(delete("/items/item/{id}", 404L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Item resource was not found."));
     }
 }

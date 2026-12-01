@@ -41,7 +41,9 @@ class ItemLookupApiTests {
                 .andExpect(jsonPath("$.barcode").value("0001234567890"));
 
         mockMvc.perform(get("/items/item/{id}", savedItem.getId() + 1_000_000))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Item resource was not found."));
     }
 
     @Test
@@ -80,6 +82,24 @@ class ItemLookupApiTests {
                                   "barcode": null
                                 }
                                 """))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Item resource was not found."));
+
+        mockMvc.perform(put("/items/item/{id}", savedItem.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": " Invalid update",
+                                  "barcode": "not-a-barcode"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.REQUEST_VALIDATION_ERROR.getCode()));
+
+        mockMvc.perform(get("/items/item/{id}", savedItem.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Milk Y"))
+                .andExpect(jsonPath("$.barcode").value("9876543210000"));
     }
 }

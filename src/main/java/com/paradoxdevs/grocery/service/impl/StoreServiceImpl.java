@@ -1,14 +1,13 @@
 package com.paradoxdevs.grocery.service.impl;
 
 import com.paradoxdevs.grocery.api.request.StoreRequest;
-import com.paradoxdevs.grocery.api.response.StoreItemResponse;
 import com.paradoxdevs.grocery.api.response.StoreReadResponse;
 import com.paradoxdevs.grocery.api.response.StoreResponse;
-import com.paradoxdevs.grocery.dto.StoreDto;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.exception.ResourceHasChildrenException;
 import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
+import com.paradoxdevs.grocery.mapper.StoreMapper;
 import com.paradoxdevs.grocery.repository.BasketRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
@@ -27,15 +26,18 @@ public class StoreServiceImpl implements StoreService {
     private final StoreRepository storeRepository;
     private final PriceRepository priceRepository;
     private final BasketRepository basketRepository;
+    private final StoreMapper storeMapper;
 
     public StoreServiceImpl(
             StoreRepository storeRepository,
             PriceRepository priceRepository,
-            BasketRepository basketRepository
+            BasketRepository basketRepository,
+            StoreMapper storeMapper
     ) {
         this.storeRepository = storeRepository;
         this.priceRepository = priceRepository;
         this.basketRepository = basketRepository;
+        this.storeMapper = storeMapper;
     }
 
     @Override
@@ -44,7 +46,7 @@ public class StoreServiceImpl implements StoreService {
         store.setName(storeRequest.getName());
         Store savedStore = storeRepository.save(store);
         log.info("Created store id={}", savedStore.getId());
-        return toResponse(toDto(savedStore));
+        return storeMapper.toResponse(savedStore);
     }
 
     @Override
@@ -56,21 +58,20 @@ public class StoreServiceImpl implements StoreService {
                     log.info("Updated store id={}", updatedStore.getId());
                     return updatedStore;
                 })
-                .map(this::toDto)
-                .map(this::toResponse)
+                .map(storeMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Store"));
     }
 
     @Override
     public StoreReadResponse findById(Long id) {
         return storeRepository.findById(id)
-                .map(store -> toReadResponses(List.of(store)).getFirst())
+                .map(store -> findReadResponses(List.of(store)).getFirst())
                 .orElseThrow(() -> new ResourceNotFoundException("Store"));
     }
 
     @Override
     @Transactional
-    public boolean deleteById(Long id) {
+    public void deleteById(Long id) {
         Store store = storeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Store"));
 
         long priceCount = priceRepository.countByStoreId(id);
@@ -85,29 +86,14 @@ public class StoreServiceImpl implements StoreService {
 
         storeRepository.delete(store);
         log.info("Deleted store id={}", id);
-        return true;
     }
 
     @Override
     public List<StoreReadResponse> findAll() {
-        return toReadResponses(storeRepository.findAll());
+        return findReadResponses(storeRepository.findAll());
     }
 
-    private StoreDto toDto(Store store) {
-        StoreDto storeDto = new StoreDto();
-        storeDto.setId(store.getId());
-        storeDto.setName(store.getName());
-        return storeDto;
-    }
-
-    private StoreResponse toResponse(StoreDto storeDto) {
-        StoreResponse storeResponse = new StoreResponse();
-        storeResponse.setId(storeDto.getId());
-        storeResponse.setName(storeDto.getName());
-        return storeResponse;
-    }
-
-    private List<StoreReadResponse> toReadResponses(List<Store> stores) {
+    private List<StoreReadResponse> findReadResponses(List<Store> stores) {
         if (stores.isEmpty()) {
             return List.of();
         }
@@ -115,31 +101,16 @@ public class StoreServiceImpl implements StoreService {
         List<Long> storeIds = stores.stream()
                 .map(Store::getId)
                 .toList();
-        Map<Long, List<StoreItemResponse>> itemsByStoreId = priceRepository
+        Map<Long, List<Price>> pricesByStoreId = priceRepository
                 .findAllByStoreIdIn(storeIds)
                 .stream()
-                .collect(Collectors.groupingBy(
-                        price -> price.getStore().getId(),
-                        Collectors.mapping(this::toStoreItemResponse, Collectors.toList())
-                ));
+                .collect(Collectors.groupingBy(price -> price.getStore().getId()));
 
         return stores.stream()
-                .map(store -> {
-                    StoreReadResponse response = new StoreReadResponse();
-                    response.setId(store.getId());
-                    response.setName(store.getName());
-                    response.setItems(itemsByStoreId.getOrDefault(store.getId(), List.of()));
-                    return response;
-                })
+                .map(store -> storeMapper.toReadResponse(
+                        store,
+                        pricesByStoreId.getOrDefault(store.getId(), List.of())
+                ))
                 .toList();
-    }
-
-    private StoreItemResponse toStoreItemResponse(Price price) {
-        StoreItemResponse response = new StoreItemResponse();
-        response.setId(price.getItem().getId());
-        response.setName(price.getItem().getName());
-        response.setBarcode(price.getItem().getBarcode());
-        response.setPrice(price.getPrice());
-        return response;
     }
 }

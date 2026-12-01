@@ -2,13 +2,12 @@ package com.paradoxdevs.grocery.service.impl;
 
 import com.paradoxdevs.grocery.api.request.ItemRequest;
 import com.paradoxdevs.grocery.api.response.ItemReadResponse;
-import com.paradoxdevs.grocery.api.response.ItemStoreResponse;
 import com.paradoxdevs.grocery.api.response.ItemResponse;
-import com.paradoxdevs.grocery.dto.ItemDto;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.error.exception.ResourceHasChildrenException;
 import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
+import com.paradoxdevs.grocery.mapper.ItemMapper;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
@@ -27,15 +26,18 @@ public class ItemServiceImpl implements ItemService {
     private final ItemRepository itemRepository;
     private final PriceRepository priceRepository;
     private final BasketItemRepository basketItemRepository;
+    private final ItemMapper itemMapper;
 
     public ItemServiceImpl(
             ItemRepository itemRepository,
             PriceRepository priceRepository,
-            BasketItemRepository basketItemRepository
+            BasketItemRepository basketItemRepository,
+            ItemMapper itemMapper
     ) {
         this.itemRepository = itemRepository;
         this.priceRepository = priceRepository;
         this.basketItemRepository = basketItemRepository;
+        this.itemMapper = itemMapper;
     }
 
     @Override
@@ -46,8 +48,7 @@ public class ItemServiceImpl implements ItemService {
 
         Item savedItem = itemRepository.save(item);
         log.info("Created item id={}", savedItem.getId());
-        ItemDto itemDto = toDto(savedItem);
-        return toResponse(itemDto);
+        return itemMapper.toResponse(savedItem);
     }
 
     @Override
@@ -60,21 +61,20 @@ public class ItemServiceImpl implements ItemService {
                     log.info("Updated item id={}", updatedItem.getId());
                     return updatedItem;
                 })
-                .map(this::toDto)
-                .map(this::toResponse)
+                .map(itemMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Item"));
     }
 
     @Override
     public ItemReadResponse findById(Long id) {
         return itemRepository.findById(id)
-                .map(item -> toReadResponses(List.of(item)).getFirst())
+                .map(item -> findReadResponses(List.of(item)).getFirst())
                 .orElseThrow(() -> new ResourceNotFoundException("Item"));
     }
 
     @Override
     @Transactional
-    public boolean deleteById(Long id) {
+    public void deleteById(Long id) {
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Item"));
 
@@ -86,31 +86,14 @@ public class ItemServiceImpl implements ItemService {
         priceRepository.deleteByItemId(id);
         itemRepository.delete(item);
         log.info("Deleted item id={}", id);
-        return true;
     }
 
     @Override
     public List<ItemReadResponse> findAll() {
-        return toReadResponses(itemRepository.findAll());
+        return findReadResponses(itemRepository.findAll());
     }
 
-    private ItemDto toDto(Item item) {
-        ItemDto itemDto = new ItemDto();
-        itemDto.setId(item.getId());
-        itemDto.setName(item.getName());
-        itemDto.setBarcode(item.getBarcode());
-        return itemDto;
-    }
-
-    private ItemResponse toResponse(ItemDto itemDto) {
-        ItemResponse itemResponse = new ItemResponse();
-        itemResponse.setId(itemDto.getId());
-        itemResponse.setName(itemDto.getName());
-        itemResponse.setBarcode(itemDto.getBarcode());
-        return itemResponse;
-    }
-
-    private List<ItemReadResponse> toReadResponses(List<Item> items) {
+    private List<ItemReadResponse> findReadResponses(List<Item> items) {
         if (items.isEmpty()) {
             return List.of();
         }
@@ -118,31 +101,16 @@ public class ItemServiceImpl implements ItemService {
         List<Long> itemIds = items.stream()
                 .map(Item::getId)
                 .toList();
-        Map<Long, List<ItemStoreResponse>> storesByItemId = priceRepository
+        Map<Long, List<Price>> pricesByItemId = priceRepository
                 .findAllByItemIdIn(itemIds)
                 .stream()
-                .collect(Collectors.groupingBy(
-                        price -> price.getItem().getId(),
-                        Collectors.mapping(this::toItemStoreResponse, Collectors.toList())
-                ));
+                .collect(Collectors.groupingBy(price -> price.getItem().getId()));
 
         return items.stream()
-                .map(item -> {
-                    ItemReadResponse response = new ItemReadResponse();
-                    response.setId(item.getId());
-                    response.setName(item.getName());
-                    response.setBarcode(item.getBarcode());
-                    response.setStores(storesByItemId.getOrDefault(item.getId(), List.of()));
-                    return response;
-                })
+                .map(item -> itemMapper.toReadResponse(
+                        item,
+                        pricesByItemId.getOrDefault(item.getId(), List.of())
+                ))
                 .toList();
-    }
-
-    private ItemStoreResponse toItemStoreResponse(Price price) {
-        ItemStoreResponse response = new ItemStoreResponse();
-        response.setId(price.getStore().getId());
-        response.setName(price.getStore().getName());
-        response.setPrice(price.getPrice());
-        return response;
     }
 }
