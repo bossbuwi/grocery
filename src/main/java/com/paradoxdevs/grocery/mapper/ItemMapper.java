@@ -3,7 +3,6 @@ package com.paradoxdevs.grocery.mapper;
 import com.paradoxdevs.grocery.api.response.ItemReadResponse;
 import com.paradoxdevs.grocery.api.response.ItemResponse;
 import com.paradoxdevs.grocery.api.response.ItemStoreResponse;
-import com.paradoxdevs.grocery.dto.ItemDto;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Price;
 import org.springframework.stereotype.Component;
@@ -12,19 +11,11 @@ import java.util.List;
 
 @Component
 public class ItemMapper {
-    public ItemDto toDto(Item item) {
-        ItemDto dto = new ItemDto();
-        dto.setId(item.getId());
-        dto.setName(item.getName());
-        dto.setBarcode(item.getBarcode());
-        return dto;
-    }
-
-    public ItemResponse toResponse(ItemDto dto) {
+    public ItemResponse toResponse(Item item) {
         ItemResponse response = new ItemResponse();
-        response.setId(dto.getId());
-        response.setName(dto.getName());
-        response.setBarcode(dto.getBarcode());
+        response.setId(item.getId());
+        response.setName(item.getName());
+        response.setBarcode(item.getBarcode());
         return response;
     }
 

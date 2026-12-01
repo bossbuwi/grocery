@@ -61,7 +61,7 @@ public class PriceServiceImpl implements PriceService {
         Price savedPrice = priceRepository.save(price);
         log.info("Created price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return priceMapper.toResponse(priceMapper.toDto(savedPrice));
+        return priceMapper.toResponse(savedPrice);
     }
 
     @Override
@@ -91,14 +91,13 @@ public class PriceServiceImpl implements PriceService {
         Price savedPrice = priceRepository.save(price);
         log.info("Updated price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return priceMapper.toResponse(priceMapper.toDto(savedPrice));
+        return priceMapper.toResponse(savedPrice);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PriceResponse findById(Long id) {
         return priceRepository.findById(id)
-                .map(priceMapper::toDto)
                 .map(priceMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Price"));
     }
@@ -123,7 +122,6 @@ public class PriceServiceImpl implements PriceService {
     public List<PriceResponse> findAll() {
         return priceRepository.findAll()
                 .stream()
-                .map(priceMapper::toDto)
                 .map(priceMapper::toResponse)
                 .toList();
     }

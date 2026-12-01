@@ -46,7 +46,7 @@ public class StoreServiceImpl implements StoreService {
         store.setName(storeRequest.getName());
         Store savedStore = storeRepository.save(store);
         log.info("Created store id={}", savedStore.getId());
-        return storeMapper.toResponse(storeMapper.toDto(savedStore));
+        return storeMapper.toResponse(savedStore);
     }
 
     @Override
@@ -58,7 +58,6 @@ public class StoreServiceImpl implements StoreService {
                     log.info("Updated store id={}", updatedStore.getId());
                     return updatedStore;
                 })
-                .map(storeMapper::toDto)
                 .map(storeMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Store"));
     }

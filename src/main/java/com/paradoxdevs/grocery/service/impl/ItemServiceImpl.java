@@ -48,7 +48,7 @@ public class ItemServiceImpl implements ItemService {
 
         Item savedItem = itemRepository.save(item);
         log.info("Created item id={}", savedItem.getId());
-        return itemMapper.toResponse(itemMapper.toDto(savedItem));
+        return itemMapper.toResponse(savedItem);
     }
 
     @Override
@@ -61,7 +61,6 @@ public class ItemServiceImpl implements ItemService {
                     log.info("Updated item id={}", updatedItem.getId());
                     return updatedItem;
                 })
-                .map(itemMapper::toDto)
                 .map(itemMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Item"));
     }
