@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ItemDeleteDialog from "./components/ItemDeleteDialog";
+import ItemDetails from "./components/ItemDetails";
 import ItemFormDialog from "./components/ItemFormDialog";
 import ItemList from "./components/ItemList";
 import PriceFormDialog from "../prices/components/PriceFormDialog";
@@ -24,6 +25,8 @@ export default function ItemsPage({
   const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ItemResponse | null>(null);
   const [deletingItem, setDeletingItem] = useState<ItemResponse | null>(null);
+  const [selectedItemForDetails, setSelectedItemForDetails] =
+    useState<ItemReadResponse | null>(null);
   const [selectedItemForPrice, setSelectedItemForPrice] =
     useState<ItemReadResponse | null>(null);
   const [itemChangedNotice, setItemChangedNotice] = useState<string | null>(
@@ -77,25 +80,27 @@ export default function ItemsPage({
 
   return (
     <main className="items-page">
-      <header className="items-page__heading">
-        <div>
-          <p className="eyebrow">YOUR GROCERY SPACE</p>
-          <h1>Your items</h1>
-          <p className="items-page__intro">
-            Browse your grocery items and compare prices across stores.
-          </p>
-        </div>
-        <button
-          className="items-page__add"
-          onClick={() => setIsItemDialogOpen(true)}
-          type="button"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Add item
-        </button>
-      </header>
+      {!selectedItemForDetails && (
+        <header className="items-page__heading">
+          <div>
+            <p className="eyebrow">YOUR GROCERY SPACE</p>
+            <h1>Your items</h1>
+            <p className="items-page__intro">
+              Browse your grocery items and compare prices across stores.
+            </p>
+          </div>
+          <button
+            className="items-page__add"
+            onClick={() => setIsItemDialogOpen(true)}
+            type="button"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add item
+          </button>
+        </header>
+      )}
 
       {itemChangedNotice && (
         <div className="items-page__success" role="status">
@@ -125,12 +130,21 @@ export default function ItemsPage({
 
       <ItemList
         accessToken={accessToken}
+        isHidden={selectedItemForDetails !== null}
         onAddPrice={setSelectedItemForPrice}
         onAddItem={openCreateItemDialog}
         onDeleteItem={setDeletingItem}
         onEditItem={handleEditItem}
+        onSelectItem={setSelectedItemForDetails}
         refreshKey={refreshKey}
       />
+
+      {selectedItemForDetails && (
+        <ItemDetails
+          item={selectedItemForDetails}
+          onBack={() => setSelectedItemForDetails(null)}
+        />
+      )}
 
       {isItemDialogOpen && (
         <ItemFormDialog

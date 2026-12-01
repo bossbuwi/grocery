@@ -1,29 +1,32 @@
 import { useState } from "react";
 import useStores from "../useStores";
-import type { StoreResponse } from "../storeApi";
+import type { StoreReadResponse, StoreResponse } from "../storeApi";
 import "./StoreList.css";
 
 const pageSize = 10;
 
 type StoreListProps = {
   accessToken: string;
+  isHidden: boolean;
   onAddStore: () => void;
   onDeleteStore: (store: StoreResponse) => void;
   onEditStore: (store: StoreResponse) => void;
+  onSelectStore: (store: StoreReadResponse) => void;
   refreshKey: number;
 };
 
 export default function StoreList({
   accessToken,
+  isHidden,
   onAddStore,
   onDeleteStore,
   onEditStore,
+  onSelectStore,
   refreshKey,
 }: StoreListProps) {
   const { error, isLoading, retry, stores } = useStores(accessToken, refreshKey);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [expandedStoreId, setExpandedStoreId] = useState<number | null>(null);
   const matchingStores = (stores ?? []).filter((store) =>
     store.name.toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase()),
   );
@@ -44,6 +47,7 @@ export default function StoreList({
       aria-busy={isLoading}
       aria-labelledby="all-stores-title"
       className="store-catalog"
+      hidden={isHidden}
     >
       <header className="store-catalog__header">
         <div>
@@ -128,22 +132,12 @@ export default function StoreList({
             <>
               <ul aria-label="All saved stores" className="store-catalog__list">
                 {pageStores.map((store) => (
-                  <li
-                    className={`store-card${
-                      expandedStoreId === store.id ? " store-card--open" : ""
-                    }`}
-                    key={store.id}
-                  >
+                  <li className="store-card" key={store.id}>
                     <div className="store-card__header">
                       <button
-                        aria-controls={`store-panel-${store.id}`}
-                        aria-expanded={expandedStoreId === store.id}
+                        aria-label={`View items and prices for ${store.name}`}
                         className="store-card__toggle"
-                        onClick={() =>
-                          setExpandedStoreId((expandedId) =>
-                            expandedId === store.id ? null : store.id,
-                          )
-                        }
+                        onClick={() => onSelectStore(store)}
                         type="button"
                       >
                         <span aria-hidden="true" className="store-card__icon">
@@ -160,6 +154,8 @@ export default function StoreList({
                               : `${store.items.length} priced ${
                                   store.items.length === 1 ? "item" : "items"
                                 }`}
+                            <span aria-hidden="true"> · </span>
+                            View details
                           </span>
                         </span>
                         <span
@@ -204,41 +200,6 @@ export default function StoreList({
                           Delete
                         </button>
                       </div>
-                    </div>
-                    <div
-                      className="store-card__details"
-                      hidden={expandedStoreId !== store.id}
-                      id={`store-panel-${store.id}`}
-                    >
-                      {store.items.length === 0 ? (
-                        <p className="store-card__empty">
-                          No item prices have been added for this store yet.
-                        </p>
-                      ) : (
-                        <ul
-                          aria-label={`Priced items at ${store.name}`}
-                          className="store-card__items"
-                        >
-                          {store.items.map((item) => (
-                            <li className="store-card__item" key={item.id}>
-                              <span className="store-card__item-copy">
-                                <span className="store-card__item-name">
-                                  {item.name}
-                                </span>
-                                {item.barcode && (
-                                  <span className="store-card__barcode">
-                                    Barcode: {item.barcode}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="store-card__price">
-                                <span>Price</span>
-                                <strong>{item.price.toFixed(2)}</strong>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
                   </li>
                 ))}

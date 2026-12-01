@@ -1,8 +1,9 @@
 import { useState } from "react";
 import StoreDeleteDialog from "./components/StoreDeleteDialog";
+import StoreDetails from "./components/StoreDetails";
 import StoreFormDialog from "./components/StoreFormDialog";
 import StoreList from "./components/StoreList";
-import type { StoreResponse } from "./storeApi";
+import type { StoreReadResponse, StoreResponse } from "./storeApi";
 import "./StoresPage.css";
 
 type StoresPageProps = {
@@ -21,6 +22,8 @@ export default function StoresPage({
   const [deletingStore, setDeletingStore] = useState<StoreResponse | null>(
     null,
   );
+  const [selectedStore, setSelectedStore] =
+    useState<StoreReadResponse | null>(null);
   const [storeChangedNotice, setStoreChangedNotice] = useState<string | null>(
     null,
   );
@@ -66,25 +69,28 @@ export default function StoresPage({
 
   return (
     <main className="stores-page">
-      <header className="stores-page__heading">
-        <div>
-          <p className="eyebrow">YOUR GROCERY SPACE</p>
-          <h1>Your stores</h1>
-          <p className="stores-page__intro">
-            Browse saved locations and the prices you’ve recorded at each one.
-          </p>
-        </div>
-        <button
-          className="stores-page__add"
-          onClick={handleAddStore}
-          type="button"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Add store
-        </button>
-      </header>
+      {!selectedStore && (
+        <header className="stores-page__heading">
+          <div>
+            <p className="eyebrow">YOUR GROCERY SPACE</p>
+            <h1>Your stores</h1>
+            <p className="stores-page__intro">
+              Browse saved locations and the prices you’ve recorded at each
+              one.
+            </p>
+          </div>
+          <button
+            className="stores-page__add"
+            onClick={handleAddStore}
+            type="button"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add store
+          </button>
+        </header>
+      )}
 
       {storeChangedNotice && (
         <div className="stores-page__success" role="status">
@@ -101,11 +107,20 @@ export default function StoresPage({
 
       <StoreList
         accessToken={accessToken}
+        isHidden={selectedStore !== null}
         onAddStore={handleAddStore}
         onDeleteStore={handleDeleteStore}
         onEditStore={handleEditStore}
+        onSelectStore={setSelectedStore}
         refreshKey={refreshKey}
       />
+
+      {selectedStore && (
+        <StoreDetails
+          onBack={() => setSelectedStore(null)}
+          store={selectedStore}
+        />
+      )}
 
       {isStoreDialogOpen && (
         <StoreFormDialog

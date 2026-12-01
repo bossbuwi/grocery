@@ -7,25 +7,28 @@ const pageSize = 10;
 
 type ItemListProps = {
   accessToken: string;
+  isHidden: boolean;
   onAddPrice: (item: ItemReadResponse) => void;
   onDeleteItem: (item: ItemResponse) => void;
   onEditItem: (item: ItemResponse) => void;
   onAddItem: () => void;
+  onSelectItem: (item: ItemReadResponse) => void;
   refreshKey: number;
 };
 
 export default function ItemList({
   accessToken,
+  isHidden,
   onAddPrice,
   onDeleteItem,
   onEditItem,
   onAddItem,
+  onSelectItem,
   refreshKey,
 }: ItemListProps) {
   const { error, isLoading, items, retry } = useItems(accessToken, refreshKey);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
   const matchingItems = (items ?? []).filter((item) => {
     return (
@@ -50,6 +53,7 @@ export default function ItemList({
       aria-busy={isLoading}
       aria-labelledby="all-items-title"
       className="item-catalog"
+      hidden={isHidden}
     >
       <header className="item-catalog__header">
         <div>
@@ -134,22 +138,12 @@ export default function ItemList({
             <>
               <ul aria-label="All saved items" className="item-catalog__list">
                 {pageItems.map((item) => (
-                  <li
-                    className={`catalog-item${
-                      expandedItemId === item.id ? " catalog-item--open" : ""
-                    }`}
-                    key={item.id}
-                  >
+                  <li className="catalog-item" key={item.id}>
                     <div className="catalog-item__header">
                       <button
-                        aria-controls={`item-panel-${item.id}`}
-                        aria-expanded={expandedItemId === item.id}
+                        aria-label={`View prices and stores for ${item.name}`}
                         className="catalog-item__toggle"
-                        onClick={() =>
-                          setExpandedItemId((expandedId) =>
-                            expandedId === item.id ? null : item.id,
-                          )
-                        }
+                        onClick={() => onSelectItem(item)}
                         type="button"
                       >
                         <span aria-hidden="true" className="catalog-item__icon">
@@ -170,6 +164,8 @@ export default function ItemList({
                             {item.stores.length}{" "}
                             {item.stores.length === 1 ? "store" : "stores"} with
                             prices
+                            <span aria-hidden="true"> · </span>
+                            View details
                           </span>
                         </span>
                         <span
@@ -229,34 +225,6 @@ export default function ItemList({
                           Delete
                         </button>
                       </div>
-                    </div>
-                    <div
-                      className="catalog-item__details"
-                      hidden={expandedItemId !== item.id}
-                      id={`item-panel-${item.id}`}
-                    >
-                      {item.stores.length === 0 ? (
-                        <p className="catalog-item__empty">
-                          No store prices have been added for this item yet.
-                        </p>
-                      ) : (
-                        <ul
-                          aria-label={`Prices for ${item.name}`}
-                          className="catalog-item__stores"
-                        >
-                          {item.stores.map((store) => (
-                            <li className="catalog-item__store" key={store.id}>
-                              <span className="catalog-item__store-name">
-                                {store.name}
-                              </span>
-                              <span className="catalog-item__price">
-                                <span>Price</span>
-                                <strong>{store.price.toFixed(2)}</strong>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
                   </li>
                 ))}
