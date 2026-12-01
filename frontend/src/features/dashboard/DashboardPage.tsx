@@ -112,28 +112,19 @@ export default function DashboardPage({
             <p className="eyebrow">YOUR GROCERY SPACE</p>
             <h1 id="dashboard-title">Hello, {username}.</h1>
           </div>
-          <div className="dashboard-actions">
-            <button
-              className="dashboard-add-item"
-              onClick={openItemDialog}
-              type="button"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              Add item
-            </button>
-            <button
-              className="dashboard-add-store"
-              onClick={openStoreDialog}
-              type="button"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              Add store
-            </button>
-          </div>
+          <button
+            aria-label="Create basket (coming soon)"
+            className="dashboard-create-basket"
+            disabled
+            title="Basket creation is coming soon"
+            type="button"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M4 10h16l-1.4 9H5.4L4 10Z" />
+              <path d="m7 10 2-5m8 5-2-5M8 14v2m8-2v2" />
+            </svg>
+            Create Basket
+          </button>
         </div>
         <p className="dashboard-intro">
           Welcome home. Your grocery dashboard is ready.

@@ -1,22 +1,32 @@
 import { useState } from "react";
 import ItemFormDialog from "./components/ItemFormDialog";
 import ItemList from "./components/ItemList";
-import type { ItemResponse } from "./itemApi";
+import PriceFormDialog from "../prices/components/PriceFormDialog";
+import type { ItemReadResponse, ItemResponse } from "./itemApi";
 import "./ItemsPage.css";
 
 type ItemsPageProps = {
   accessToken: string;
   onItemCreated: (item: ItemResponse) => void;
+  onCatalogChanged: () => void;
+  onNavigateToStores: () => void;
   refreshKey: number;
 };
 
 export default function ItemsPage({
   accessToken,
   onItemCreated,
+  onCatalogChanged,
+  onNavigateToStores,
   refreshKey,
 }: ItemsPageProps) {
   const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
+  const [selectedItemForPrice, setSelectedItemForPrice] =
+    useState<ItemReadResponse | null>(null);
   const [itemCreatedNotice, setItemCreatedNotice] = useState<string | null>(
+    null,
+  );
+  const [priceCreatedNotice, setPriceCreatedNotice] = useState<string | null>(
     null,
   );
 
@@ -24,6 +34,18 @@ export default function ItemsPage({
     setIsItemDialogOpen(false);
     setItemCreatedNotice(`${item.name} was added to your items.`);
     onItemCreated(item);
+  }
+
+  function handlePriceCreated(storeName: string) {
+    if (!selectedItemForPrice) {
+      return;
+    }
+
+    setPriceCreatedNotice(
+      `Price saved for ${selectedItemForPrice.name} at ${storeName}.`,
+    );
+    setSelectedItemForPrice(null);
+    onCatalogChanged();
   }
 
   return (
@@ -61,8 +83,22 @@ export default function ItemsPage({
         </div>
       )}
 
+      {priceCreatedNotice && (
+        <div className="items-page__success" role="status">
+          <span>{priceCreatedNotice}</span>
+          <button
+            aria-label="Dismiss confirmation"
+            onClick={() => setPriceCreatedNotice(null)}
+            type="button"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <ItemList
         accessToken={accessToken}
+        onAddPrice={setSelectedItemForPrice}
         onAddItem={() => setIsItemDialogOpen(true)}
         refreshKey={refreshKey}
       />
@@ -72,6 +108,16 @@ export default function ItemsPage({
           accessToken={accessToken}
           onCancel={() => setIsItemDialogOpen(false)}
           onCreated={handleItemCreated}
+        />
+      )}
+
+      {selectedItemForPrice && (
+        <PriceFormDialog
+          accessToken={accessToken}
+          item={selectedItemForPrice}
+          onCancel={() => setSelectedItemForPrice(null)}
+          onCreated={handlePriceCreated}
+          onNavigateToStores={onNavigateToStores}
         />
       )}
     </main>

@@ -1,17 +1,20 @@
 import { useState } from "react";
 import useItems from "../useItems";
+import type { ItemReadResponse } from "../itemApi";
 import "./ItemList.css";
 
 const pageSize = 10;
 
 type ItemListProps = {
   accessToken: string;
+  onAddPrice: (item: ItemReadResponse) => void;
   onAddItem: () => void;
   refreshKey: number;
 };
 
 export default function ItemList({
   accessToken,
+  onAddPrice,
   onAddItem,
   refreshKey,
 }: ItemListProps) {
@@ -180,6 +183,17 @@ export default function ItemList({
                             ))}
                           </ul>
                         )}
+                        <button
+                          aria-label={`Add a price for ${item.name}`}
+                          className="catalog-item__add-price"
+                          onClick={() => onAddPrice(item)}
+                          type="button"
+                        >
+                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5v14M5 12h14" />
+                          </svg>
+                          Add price
+                        </button>
                       </div>
                     </details>
                   </li>

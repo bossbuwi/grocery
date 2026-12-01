@@ -71,6 +71,8 @@ export default function AuthenticatedApp({
           <ItemsPage
             accessToken={accessToken}
             onItemCreated={handleCatalogChanged}
+            onCatalogChanged={handleCatalogChanged}
+            onNavigateToStores={() => setActivePage("stores")}
             refreshKey={catalogRefreshKey}
           />
         )}

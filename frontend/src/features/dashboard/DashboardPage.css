@@ -19,18 +19,11 @@
   gap: 20px;
 }
 
-.dashboard-actions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 9px;
-}
-
 .dashboard-title-group h1 {
   overflow-wrap: anywhere;
 }
 
-.dashboard-add-item,
-.dashboard-add-store {
+.dashboard-create-basket {
   display: inline-flex;
   min-height: 46px;
   flex: 0 0 auto;
@@ -44,45 +37,23 @@
   background: #315d3d;
   box-shadow: 0 8px 18px rgb(49 93 61 / 15%);
   color: #fff;
-  cursor: pointer;
+  cursor: not-allowed;
   font-size: 13px;
   font-weight: 700;
-  transition: background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  opacity: 0.72;
 }
 
-.dashboard-add-item {
-  border-color: #dce3da;
-  background: #fffefa;
-  box-shadow: none;
-  color: #315d3d;
-}
-
-.dashboard-add-item:hover {
-  transform: translateY(-1px);
-  border-color: #bac8b6;
-  background: #f7f9f4;
-  box-shadow: 0 8px 18px rgb(34 49 34 / 6%);
-}
-
-.dashboard-add-store:hover {
-  transform: translateY(-1px);
-  background: #264d32;
-  box-shadow: 0 11px 22px rgb(49 93 61 / 20%);
-}
-
-.dashboard-add-item:focus-visible,
-.dashboard-add-store:focus-visible,
 .dashboard-success__dismiss:focus-visible {
   outline: 3px solid rgb(117 147 111 / 45%);
   outline-offset: 3px;
 }
 
-.dashboard-add-item svg,
-.dashboard-add-store svg {
+.dashboard-create-basket svg {
   width: 18px;
   height: 18px;
   stroke: currentColor;
   stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-width: 2;
 }
 
@@ -312,15 +283,9 @@
     gap: 18px;
   }
 
-  .dashboard-actions {
-    width: 100%;
-  }
-
-  .dashboard-add-item,
-  .dashboard-add-store {
+  .dashboard-create-basket {
     width: 100%;
     min-height: 48px;
-    padding: 0 10px;
   }
 
   .dashboard-intro {

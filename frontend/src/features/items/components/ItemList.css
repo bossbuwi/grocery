@@ -378,6 +378,36 @@
   font-size: 11px;
 }
 
+.catalog-item__add-price {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 0 11px;
+  border: 1px solid #d7e2d2;
+  border-radius: 9px;
+  background: #f5f8f1;
+  color: #315d3d;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.catalog-item__add-price:hover {
+  border-color: #b7c8b3;
+  background: #eaf1e5;
+}
+
+.catalog-item__add-price svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
 .item-catalog__pagination {
   display: flex;
   align-items: center;
@@ -414,6 +444,11 @@
 .item-catalog__error button:focus-visible,
 .item-catalog__no-results button:focus-visible,
 .item-catalog__pagination button:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
+.catalog-item__add-price:focus-visible {
   outline: 3px solid rgb(117 147 111 / 45%);
   outline-offset: 3px;
 }
