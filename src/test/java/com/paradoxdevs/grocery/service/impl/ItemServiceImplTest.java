@@ -5,6 +5,7 @@ import com.paradoxdevs.grocery.api.response.ItemReadResponse;
 import com.paradoxdevs.grocery.api.response.ItemResponse;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
+import com.paradoxdevs.grocery.mapper.ItemMapper;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
@@ -14,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -21,6 +23,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -38,6 +41,9 @@ class ItemServiceImplTest {
 
     @Mock
     private BasketItemRepository basketItemRepository;
+
+    @Spy
+    private ItemMapper itemMapper = new ItemMapper();
 
     @InjectMocks
     private ItemServiceImpl itemService;
@@ -131,10 +137,10 @@ class ItemServiceImplTest {
     }
 
     @Test
-    void deleteByIdReturnsFalseWhenItemDoesNotExist() {
+    void deleteByIdThrowsWhenItemDoesNotExist() {
         when(itemRepository.findById(404L)).thenReturn(Optional.empty());
 
-        org.junit.jupiter.api.Assertions.assertThrows(
+        assertThrows(
                 ResourceNotFoundException.class,
                 () -> itemService.deleteById(404L)
         );

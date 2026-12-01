@@ -2,13 +2,13 @@ package com.paradoxdevs.grocery.service.impl;
 
 import com.paradoxdevs.grocery.api.request.PriceRequest;
 import com.paradoxdevs.grocery.api.response.PriceResponse;
-import com.paradoxdevs.grocery.dto.PriceDto;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.exception.ResourceAlreadyExistsException;
 import com.paradoxdevs.grocery.error.exception.ResourceHasChildrenException;
 import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
+import com.paradoxdevs.grocery.mapper.PriceMapper;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
@@ -26,17 +26,20 @@ public class PriceServiceImpl implements PriceService {
     private final BasketItemRepository basketItemRepository;
     private final ItemRepository itemRepository;
     private final StoreRepository storeRepository;
+    private final PriceMapper priceMapper;
 
     public PriceServiceImpl(
             PriceRepository priceRepository,
             BasketItemRepository basketItemRepository,
             ItemRepository itemRepository,
-            StoreRepository storeRepository
+            StoreRepository storeRepository,
+            PriceMapper priceMapper
     ) {
         this.priceRepository = priceRepository;
         this.basketItemRepository = basketItemRepository;
         this.itemRepository = itemRepository;
         this.storeRepository = storeRepository;
+        this.priceMapper = priceMapper;
     }
 
     @Override
@@ -58,7 +61,7 @@ public class PriceServiceImpl implements PriceService {
         Price savedPrice = priceRepository.save(price);
         log.info("Created price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return toResponse(toDto(savedPrice));
+        return priceMapper.toResponse(priceMapper.toDto(savedPrice));
     }
 
     @Override
@@ -88,15 +91,15 @@ public class PriceServiceImpl implements PriceService {
         Price savedPrice = priceRepository.save(price);
         log.info("Updated price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return toResponse(toDto(savedPrice));
+        return priceMapper.toResponse(priceMapper.toDto(savedPrice));
     }
 
     @Override
     @Transactional(readOnly = true)
     public PriceResponse findById(Long id) {
         return priceRepository.findById(id)
-                .map(this::toDto)
-                .map(this::toResponse)
+                .map(priceMapper::toDto)
+                .map(priceMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Price"));
     }
 
@@ -120,8 +123,8 @@ public class PriceServiceImpl implements PriceService {
     public List<PriceResponse> findAll() {
         return priceRepository.findAll()
                 .stream()
-                .map(this::toDto)
-                .map(this::toResponse)
+                .map(priceMapper::toDto)
+                .map(priceMapper::toResponse)
                 .toList();
     }
 
@@ -132,21 +135,4 @@ public class PriceServiceImpl implements PriceService {
         );
     }
 
-    private PriceDto toDto(Price price) {
-        PriceDto dto = new PriceDto();
-        dto.setId(price.getId());
-        dto.setItemId(price.getItem().getId());
-        dto.setStoreId(price.getStore().getId());
-        dto.setPrice(price.getPrice());
-        return dto;
-    }
-
-    private PriceResponse toResponse(PriceDto dto) {
-        PriceResponse response = new PriceResponse();
-        response.setId(dto.getId());
-        response.setItemId(dto.getItemId());
-        response.setStoreId(dto.getStoreId());
-        response.setPrice(dto.getPrice());
-        return response;
-    }
 }
