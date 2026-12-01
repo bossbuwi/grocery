@@ -55,14 +55,14 @@ class BasketApiTests {
         Price price = priceRepository.save(price(milk, store, "3.49"));
 
         long basketId = createBasket(token, store.getId());
-        mockMvc.perform(get("/baskets/{id}", basketId).header("Authorization", bearer(token)))
+        mockMvc.perform(get("/baskets/basket/{id}", basketId).header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.storeId").value(store.getId()))
                 .andExpect(jsonPath("$.items", hasSize(0)))
                 .andExpect(jsonPath("$.total").value(0));
 
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addItemRequest(milk.getId(), 2)))
@@ -73,7 +73,7 @@ class BasketApiTests {
                 .andExpect(jsonPath("$.items[0].lineTotal").value(6.98))
                 .andExpect(jsonPath("$.total").value(6.98));
 
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":%d}".formatted(milk.getId())))
@@ -84,7 +84,7 @@ class BasketApiTests {
 
         price.setPrice(new BigDecimal("4.00"));
         priceRepository.save(price);
-        mockMvc.perform(get("/baskets/{id}", basketId).header("Authorization", bearer(token)))
+        mockMvc.perform(get("/baskets/basket/{id}", basketId).header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].unitPrice").value(4.00))
                 .andExpect(jsonPath("$.total").value(12.00));
@@ -94,7 +94,7 @@ class BasketApiTests {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(basketId));
 
-        mockMvc.perform(delete("/baskets/{id}/items/{itemId}", basketId, milk.getId())
+        mockMvc.perform(delete("/baskets/basket/{id}/items/{itemId}", basketId, milk.getId())
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(0)))
@@ -115,7 +115,7 @@ class BasketApiTests {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(basketId));
 
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(otherUserToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addItemRequest(bread.getId(), 1)))
@@ -123,11 +123,11 @@ class BasketApiTests {
                 .andExpect(jsonPath("$.items[0].itemName").value("Bread"))
                 .andExpect(jsonPath("$.total").value(2.75));
 
-        mockMvc.perform(post("/baskets/{id}/close", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/close", basketId)
                         .header("Authorization", bearer(otherUserToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
-        mockMvc.perform(get("/baskets/{id}", basketId).header("Authorization", bearer(creatorToken)))
+        mockMvc.perform(get("/baskets/basket/{id}", basketId).header("Authorization", bearer(creatorToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
     }
@@ -139,7 +139,7 @@ class BasketApiTests {
         Item item = itemRepository.save(item("Unpriced Item"));
         long basketId = createBasket(token, store.getId());
 
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addItemRequest(item.getId(), 1)))
@@ -149,11 +149,94 @@ class BasketApiTests {
                         "No price is recorded for this item at the basket's store."));
 
         priceRepository.save(price(item, store, "1.25"));
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addItemRequest(item.getId(), 0)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void addsMultipleItemsAtomicallyAndMergesDuplicateIds() throws Exception {
+        String token = login("basket-batch");
+        Store store = storeRepository.save(store("Batch Market"));
+        Item milk = itemRepository.save(item("Milk"));
+        Item bread = itemRepository.save(item("Bread"));
+        priceRepository.save(price(milk, store, "2.00"));
+        long basketId = createBasket(token, store.getId());
+
+        mockMvc.perform(post("/baskets/basket/{id}/items/batch", basketId)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "items": [
+                                    {"itemId": %d, "quantity": 2},
+                                    {"itemId": %d}
+                                  ]
+                                }
+                                """.formatted(milk.getId(), bread.getId())))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/baskets/basket/{id}", basketId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(0)))
+                .andExpect(jsonPath("$.total").value(0));
+
+        priceRepository.save(price(bread, store, "3.50"));
+        mockMvc.perform(post("/baskets/basket/{id}/items/batch", basketId)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "items": [
+                                    {"itemId": %d, "quantity": 2},
+                                    {"itemId": %d, "quantity": 3},
+                                    {"itemId": %d}
+                                  ]
+                                }
+                                """.formatted(milk.getId(), milk.getId(), bread.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].itemId").value(milk.getId()))
+                .andExpect(jsonPath("$.items[0].quantity").value(5))
+                .andExpect(jsonPath("$.items[1].itemId").value(bread.getId()))
+                .andExpect(jsonPath("$.items[1].quantity").value(1))
+                .andExpect(jsonPath("$.total").value(13.50));
+    }
+
+    @Test
+    void validatesBatchItemsAndRejectsBatchChangesToClosedBaskets() throws Exception {
+        String token = login("basket-batch-validation");
+        Store store = storeRepository.save(store("Batch Validation Market"));
+        Item milk = itemRepository.save(item("Milk"));
+        priceRepository.save(price(milk, store, "2.00"));
+        long basketId = createBasket(token, store.getId());
+
+        mockMvc.perform(post("/baskets/basket/{id}/items/batch", basketId)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[]}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/baskets/basket/{id}/items/batch", basketId)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items":[{"itemId":%d,"quantity":0}]}
+                                """.formatted(milk.getId())))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/baskets/basket/{id}/close", basketId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/baskets/basket/{id}/items/batch", basketId)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items":[{"itemId":%d}]}
+                                """.formatted(milk.getId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.BASKET_CLOSED.getCode()));
     }
 
     @Test
@@ -164,27 +247,27 @@ class BasketApiTests {
         priceRepository.save(price(milk, store, "3.49"));
         long basketId = createBasket(token, store.getId());
 
-        mockMvc.perform(post("/baskets/{id}/close", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/close", basketId)
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
-        mockMvc.perform(post("/baskets/{id}/close", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/close", basketId)
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
 
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addItemRequest(milk.getId(), 1)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(ErrorCode.BASKET_CLOSED.getCode()));
-        mockMvc.perform(delete("/baskets/{id}/items/{itemId}", basketId, milk.getId())
+        mockMvc.perform(delete("/baskets/basket/{id}/items/{itemId}", basketId, milk.getId())
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(ErrorCode.BASKET_CLOSED.getCode()));
 
-        mockMvc.perform(get("/baskets/{id}", basketId).header("Authorization", bearer(token)))
+        mockMvc.perform(get("/baskets/basket/{id}", basketId).header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
     }
@@ -200,7 +283,7 @@ class BasketApiTests {
         long basketId = createBasket(token, store.getId());
         long emptyBasketId = createBasket(token, emptyStore.getId());
 
-        mockMvc.perform(post("/baskets/{id}/items", basketId)
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addItemRequest(milk.getId(), 1)))
@@ -224,20 +307,24 @@ class BasketApiTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("The requested resource has 1 Basket."));
 
-        mockMvc.perform(get("/baskets/{id}", emptyBasketId).header("Authorization", bearer(token)))
+        mockMvc.perform(get("/baskets/basket/{id}", emptyBasketId).header("Authorization", bearer(token)))
                 .andExpect(status().isOk());
     }
 
     @Test
     void returnsNotFoundForMissingBasketsAndStores() throws Exception {
         String token = login("basket-not-found");
-        mockMvc.perform(get("/baskets/{id}", 404L).header("Authorization", bearer(token)))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(post("/baskets")
+        mockMvc.perform(get("/baskets/basket/{id}", 404L).header("Authorization", bearer(token)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Basket resource was not found."));
+        mockMvc.perform(post("/baskets/basket")
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"storeId\":404}"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Store resource was not found."));
     }
 
     private String login(String username) throws Exception {
@@ -266,7 +353,7 @@ class BasketApiTests {
     }
 
     private long createBasket(String token, Long storeId) throws Exception {
-        MvcResult result = mockMvc.perform(post("/baskets")
+        MvcResult result = mockMvc.perform(post("/baskets/basket")
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"storeId\":%d}".formatted(storeId)))

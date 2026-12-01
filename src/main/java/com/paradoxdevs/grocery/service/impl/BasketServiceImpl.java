@@ -29,7 +29,6 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -58,18 +57,18 @@ public class BasketServiceImpl implements BasketService {
 
     @Override
     @Transactional
-    public Optional<BasketResponse> create(BasketCreateRequest request) {
-        Optional<Store> store = storeRepository.findById(request.getStoreId());
-        if (store.isEmpty()) {
-            return Optional.empty();
-        }
+    public BasketResponse create(BasketCreateRequest request) {
+        Store store = storeRepository.findById(request.getStoreId())
+                .orElseThrow(() -> new ResourceNotFoundException("Store"));
 
         Basket basket = new Basket();
-        basket.setStore(store.get());
+        basket.setStore(store);
         basket.setStatus(BasketStatus.ACTIVE);
         Basket savedBasket = basketRepository.save(basket);
         log.info("Created basket id={} storeId={}", savedBasket.getId(), request.getStoreId());
-        return basketRepository.findById(savedBasket.getId()).map(this::toResponse);
+        return basketRepository.findById(savedBasket.getId())
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Basket"));
     }
 
     @Override
@@ -84,13 +83,14 @@ public class BasketServiceImpl implements BasketService {
     @Override
     @Transactional(readOnly = true)
     public BasketResponse findById(Long id) {
-        return basketRepository.findById(id).map(this::toResponse).orElseThrow(() -> new ResourceNotFoundException("Basket"));
-//        return basketRepository.findById(id).map(this::toResponse);
+        return basketRepository.findById(id)
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Basket"));
     }
 
     @Override
     @Transactional
-    public Optional<BasketResponse> addItem(Long basketId, BasketAddItemRequest request) {
+    public BasketResponse addItem(Long basketId, BasketAddItemRequest request) {
         BasketAddItemsRequest batchRequest = new BasketAddItemsRequest();
         batchRequest.setItems(List.of(request));
         return addItems(basketId, batchRequest);
@@ -98,13 +98,9 @@ public class BasketServiceImpl implements BasketService {
 
     @Override
     @Transactional
-    public Optional<BasketResponse> addItems(Long basketId, BasketAddItemsRequest request) {
-        Optional<Basket> existingBasket = basketRepository.findById(basketId);
-        if (existingBasket.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Basket basket = existingBasket.get();
+    public BasketResponse addItems(Long basketId, BasketAddItemsRequest request) {
+        Basket basket = basketRepository.findById(basketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Basket"));
         requireActive(basket);
 
         Map<Long, Long> requestedQuantities = new LinkedHashMap<>();
@@ -119,7 +115,7 @@ public class BasketServiceImpl implements BasketService {
 
         List<Item> requestedItems = itemRepository.findAllById(requestedQuantities.keySet());
         if (requestedItems.size() != requestedQuantities.size()) {
-            return Optional.empty();
+            throw new ResourceNotFoundException("Item");
         }
 
         Map<Long, Price> pricesByItemId = priceRepository
@@ -157,46 +153,36 @@ public class BasketServiceImpl implements BasketService {
             log.info("Added item to basket id={} itemId={} quantity={}",
                     basketId, entry.getKey(), entry.getValue());
         }
-        return Optional.of(toResponse(basket));
+        return toResponse(basket);
     }
 
     @Override
     @Transactional
-    public Optional<BasketResponse> removeItem(Long basketId, Long itemId) {
-        Optional<Basket> existingBasket = basketRepository.findById(basketId);
-        if (existingBasket.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Basket basket = existingBasket.get();
+    public BasketResponse removeItem(Long basketId, Long itemId) {
+        Basket basket = basketRepository.findById(basketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Basket"));
         requireActive(basket);
 
-        Optional<BasketItem> basketItem = basketItemRepository
-                .findByBasketIdAndPriceItemId(basketId, itemId);
-        if (basketItem.isEmpty()) {
-            return Optional.empty();
-        }
+        BasketItem basketItem = basketItemRepository
+                .findByBasketIdAndPriceItemId(basketId, itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("BasketItem"));
 
-        basket.getItems().remove(basketItem.get());
+        basket.getItems().remove(basketItem);
         log.info("Removed item from basket id={} itemId={}", basketId, itemId);
-        return Optional.of(toResponse(basket));
+        return toResponse(basket);
     }
 
     @Override
     @Transactional
-    public Optional<BasketResponse> close(Long basketId) {
-        Optional<Basket> existingBasket = basketRepository.findById(basketId);
-        if (existingBasket.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Basket basket = existingBasket.get();
+    public BasketResponse close(Long basketId) {
+        Basket basket = basketRepository.findById(basketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Basket"));
         if (basket.getStatus() == BasketStatus.ACTIVE) {
             basket.setStatus(BasketStatus.CLOSED);
             basketRepository.save(basket);
             log.info("Closed basket id={}", basketId);
         }
-        return Optional.of(toResponse(basket));
+        return toResponse(basket);
     }
 
     private void requireActive(Basket basket) {

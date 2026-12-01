@@ -24,7 +24,7 @@ public class NoResourceFoundExceptionHandler extends BaseExceptionHandler<NoReso
         return errorResponseBuilder.build(
                 request,
                 ErrorCode.RESOURCE_NOT_FOUND,
-                null,
+                "The requested resource was not found.",
                 null,
                 null
         );

@@ -3,6 +3,7 @@ package com.paradoxdevs.grocery.integration;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
+import com.paradoxdevs.grocery.error.ErrorCode;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
@@ -41,6 +42,10 @@ class ItemApiTests {
 
     @Test
     void createsAnItemAndReturnsItInTheItemList() throws Exception {
+        mockMvc.perform(get("/items"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
         mockMvc.perform(post("/items/item")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -61,6 +66,10 @@ class ItemApiTests {
                 .andExpect(jsonPath("$[0].name").value("Milk X"))
                 .andExpect(jsonPath("$[0].barcode").value("0001234567890"))
                 .andExpect(jsonPath("$[0].stores", hasSize(0)));
+
+        mockMvc.perform(get("/items"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
     }
 
     @Test
@@ -114,7 +123,27 @@ class ItemApiTests {
                         .content("""
                                 {
                                   "name": " Item with whitespace",
+                                  "barcode": "4800361291446"
+                                }
+                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.code").value(ErrorCode.REQUEST_VALIDATION_ERROR.getCode()));
+
+        mockMvc.perform(post("/items/item")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Item with invalid barcode",
                                   "barcode": "1234567X"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/items/item")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "barcode": "4800361291446"
                                 }
                                 """))
                 .andExpect(status().isBadRequest());

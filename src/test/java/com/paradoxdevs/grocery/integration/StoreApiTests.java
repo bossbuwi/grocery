@@ -115,17 +115,6 @@ class StoreApiTests {
                 .andExpect(jsonPath("$.items[0].name").value("Milk"))
                 .andExpect(jsonPath("$.items[0].price").value(3.49));
 
-        mockMvc.perform(put("/stores/store/{id}", savedStore.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Updated Market"
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated Market"))
-                .andExpect(jsonPath("$.items").doesNotExist());
-
         mockMvc.perform(delete("/stores/store/{id}", savedStore.getId()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_HAS_CHILDREN.getCode()))
@@ -136,15 +125,70 @@ class StoreApiTests {
     }
 
     @Test
+    void updatesStoreAndPreservesItsPricedItems() throws Exception {
+        Store store = new Store();
+        store.setName("Market");
+        Store savedStore = storeRepository.save(store);
+
+        Item item = new Item();
+        item.setName("Milk");
+        Item savedItem = itemRepository.save(item);
+
+        Price price = new Price();
+        price.setStore(savedStore);
+        price.setItem(savedItem);
+        price.setPrice(new BigDecimal("3.49"));
+        priceRepository.save(price);
+
+        mockMvc.perform(put("/stores/store/{id}", savedStore.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Updated Market"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(savedStore.getId()))
+                .andExpect(jsonPath("$.name").value("Updated Market"))
+                .andExpect(jsonPath("$.items").doesNotExist());
+
+        mockMvc.perform(get("/stores/store/{id}", savedStore.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated Market"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].id").value(savedItem.getId()))
+                .andExpect(jsonPath("$.items[0].price").value(3.49));
+
+        mockMvc.perform(put("/stores/store/{id}", savedStore.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": " Invalid Market"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.REQUEST_VALIDATION_ERROR.getCode()));
+
+        mockMvc.perform(get("/stores/store/{id}", savedStore.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated Market"));
+    }
+
+    @Test
     void returnsNotFoundForUnknownStoreAndRejectsInvalidNames() throws Exception {
         mockMvc.perform(get("/stores/store/{id}", 404L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Store resource was not found."));
         mockMvc.perform(put("/stores/store/{id}", 404L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Market\"}"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Store resource was not found."));
         mockMvc.perform(delete("/stores/store/{id}", 404L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()));
 
         mockMvc.perform(post("/stores/store")
                         .contentType(MediaType.APPLICATION_JSON)

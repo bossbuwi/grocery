@@ -4,6 +4,7 @@ import com.paradoxdevs.grocery.api.request.ItemRequest;
 import com.paradoxdevs.grocery.api.response.ItemReadResponse;
 import com.paradoxdevs.grocery.api.response.ItemResponse;
 import com.paradoxdevs.grocery.entity.Item;
+import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -121,7 +121,7 @@ class ItemServiceImplTest {
         Item item = item(42L, "Milk X", "0001234567890");
         when(itemRepository.findById(42L)).thenReturn(Optional.of(item));
 
-        assertTrue(itemService.deleteById(42L));
+        itemService.deleteById(42L);
 
         InOrder deletionOrder = inOrder(itemRepository, priceRepository);
         deletionOrder.verify(itemRepository).findById(42L);
@@ -134,7 +134,10 @@ class ItemServiceImplTest {
     void deleteByIdReturnsFalseWhenItemDoesNotExist() {
         when(itemRepository.findById(404L)).thenReturn(Optional.empty());
 
-        assertFalse(itemService.deleteById(404L));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                ResourceNotFoundException.class,
+                () -> itemService.deleteById(404L)
+        );
 
         verify(itemRepository).findById(404L);
         verifyNoInteractions(priceRepository, basketItemRepository);

@@ -74,7 +74,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     @Transactional
-    public boolean deleteById(Long id) {
+    public void deleteById(Long id) {
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Item"));
 
@@ -86,7 +86,6 @@ public class ItemServiceImpl implements ItemService {
         priceRepository.deleteByItemId(id);
         itemRepository.delete(item);
         log.info("Deleted item id={}", id);
-        return true;
     }
 
     @Override

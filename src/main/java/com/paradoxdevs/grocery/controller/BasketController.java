@@ -35,16 +35,11 @@ public class BasketController {
     @GetMapping("/basket/{id}")
     public ResponseEntity<BasketResponse> findById(@PathVariable Long id) {
         return ResponseEntity.ok(basketService.findById(id));
-//        return basketService.findById(id)
-//                .map(ResponseEntity::ok)
-//                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/basket")
     public ResponseEntity<BasketResponse> create(@Valid @RequestBody BasketCreateRequest request) {
-        return basketService.create(request)
-                .map(response -> ResponseEntity.status(HttpStatus.CREATED).body(response))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.status(HttpStatus.CREATED).body(basketService.create(request));
     }
 
     @PostMapping("/basket/{id}/items")
@@ -52,20 +47,15 @@ public class BasketController {
             @PathVariable Long id,
             @Valid @RequestBody BasketAddItemRequest request
     ) {
-        return basketService.addItem(id, request)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(basketService.addItem(id, request));
     }
 
-    //  TODO: Check if this works properly
     @PostMapping("/basket/{id}/items/batch")
     public ResponseEntity<BasketResponse> addItems(
             @PathVariable Long id,
             @Valid @RequestBody BasketAddItemsRequest request
     ) {
-        return basketService.addItems(id, request)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(basketService.addItems(id, request));
     }
 
     @DeleteMapping("/basket/{id}/items/{itemId}")
@@ -73,15 +63,11 @@ public class BasketController {
             @PathVariable Long id,
             @PathVariable Long itemId
     ) {
-        return basketService.removeItem(id, itemId)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(basketService.removeItem(id, itemId));
     }
 
     @PostMapping("/basket/{id}/close")
     public ResponseEntity<BasketResponse> close(@PathVariable Long id) {
-        return basketService.close(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(basketService.close(id));
     }
 }

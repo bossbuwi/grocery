@@ -8,6 +8,7 @@ import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.exception.ResourceAlreadyExistsException;
 import com.paradoxdevs.grocery.error.exception.ResourceHasChildrenException;
+import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
@@ -18,8 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
-
 @Slf4j
 @Service
 public class PriceServiceImpl implements PriceService {
@@ -42,82 +41,78 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional
-    public Optional<PriceResponse> create(PriceRequest request) {
-        Optional<Item> item = itemRepository.findById(request.getItemId());
-        Optional<Store> store = storeRepository.findById(request.getStoreId());
-        if (item.isEmpty() || store.isEmpty()) {
-            return Optional.empty();
-        }
+    public PriceResponse create(PriceRequest request) {
+        Item item = itemRepository.findById(request.getItemId())
+                .orElseThrow(() -> new ResourceNotFoundException("Item"));
+        Store store = storeRepository.findById(request.getStoreId())
+                .orElseThrow(() -> new ResourceNotFoundException("Store"));
         if (priceRepository.existsByItemIdAndStoreId(request.getItemId(), request.getStoreId())) {
             throw duplicatePrice(request);
         }
 
         Price price = new Price();
-        price.setItem(item.get());
-        price.setStore(store.get());
+        price.setItem(item);
+        price.setStore(store);
         price.setPrice(request.getPrice());
 
         Price savedPrice = priceRepository.save(price);
         log.info("Created price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return Optional.of(toResponse(toDto(savedPrice)));
+        return toResponse(toDto(savedPrice));
     }
 
     @Override
     @Transactional
-    public Optional<PriceResponse> updateById(Long id, PriceRequest request) {
-        Optional<Price> existingPrice = priceRepository.findById(id);
-        Optional<Item> item = itemRepository.findById(request.getItemId());
-        Optional<Store> store = storeRepository.findById(request.getStoreId());
-        if (existingPrice.isEmpty() || item.isEmpty() || store.isEmpty()) {
-            return Optional.empty();
-        }
+    public PriceResponse updateById(Long id, PriceRequest request) {
+        Price price = priceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Price"));
+        Item item = itemRepository.findById(request.getItemId())
+                .orElseThrow(() -> new ResourceNotFoundException("Item"));
+        Store store = storeRepository.findById(request.getStoreId())
+                .orElseThrow(() -> new ResourceNotFoundException("Store"));
         if (priceRepository.existsByItemIdAndStoreIdAndIdNot(
                 request.getItemId(), request.getStoreId(), id
         )) {
             throw duplicatePrice(request);
         }
 
-        Price price = existingPrice.get();
         long basketItemCount = basketItemRepository.countByPriceId(id);
         if (basketItemCount > 0
                 && (!price.getItem().getId().equals(request.getItemId())
                 || !price.getStore().getId().equals(request.getStoreId()))) {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }
-        price.setItem(item.get());
-        price.setStore(store.get());
+        price.setItem(item);
+        price.setStore(store);
         price.setPrice(request.getPrice());
         Price savedPrice = priceRepository.save(price);
         log.info("Updated price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return Optional.of(toResponse(toDto(savedPrice)));
+        return toResponse(toDto(savedPrice));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<PriceResponse> findById(Long id) {
+    public PriceResponse findById(Long id) {
         return priceRepository.findById(id)
                 .map(this::toDto)
-                .map(this::toResponse);
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Price"));
     }
 
     @Override
     @Transactional
-    public boolean deleteById(Long id) {
-        Optional<Price> price = priceRepository.findById(id);
-        if (price.isEmpty()) {
-            return false;
-        }
+    public void deleteById(Long id) {
+        Price price = priceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Price"));
 
         long basketItemCount = basketItemRepository.countByPriceId(id);
         if (basketItemCount > 0) {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }
 
-        priceRepository.delete(price.get());
+        priceRepository.delete(price);
         log.info("Deleted price id={}", id);
-        return true;
     }
 
     @Override

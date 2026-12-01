@@ -13,7 +13,7 @@ public interface StoreService {
 
     StoreReadResponse findById(Long id);
 
-    boolean deleteById(Long id);
+    void deleteById(Long id);
 
     List<StoreReadResponse> findAll();
 }

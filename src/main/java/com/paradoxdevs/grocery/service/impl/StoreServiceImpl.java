@@ -70,7 +70,7 @@ public class StoreServiceImpl implements StoreService {
 
     @Override
     @Transactional
-    public boolean deleteById(Long id) {
+    public void deleteById(Long id) {
         Store store = storeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Store"));
 
         long priceCount = priceRepository.countByStoreId(id);
@@ -85,7 +85,6 @@ public class StoreServiceImpl implements StoreService {
 
         storeRepository.delete(store);
         log.info("Deleted store id={}", id);
-        return true;
     }
 
     @Override

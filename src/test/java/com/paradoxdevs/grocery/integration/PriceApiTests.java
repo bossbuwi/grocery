@@ -108,13 +108,19 @@ class PriceApiTests {
     @Test
     void returnsNotFoundForUnknownPriceOnReadUpdateAndDelete() throws Exception {
         mockMvc.perform(get("/prices/price/{id}", 404L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Price resource was not found."));
         mockMvc.perform(put("/prices/price/{id}", 404L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson(1L, 1L, "1.00")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Price resource was not found."));
         mockMvc.perform(delete("/prices/price/{id}", 404L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ErrorCode.RESOURCE_NOT_FOUND.getCode()))
+                .andExpect(jsonPath("$.message").value("The requested Price resource was not found."));
     }
 
     @Test
