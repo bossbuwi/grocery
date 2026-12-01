@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getCurrentUser, signIn } from "../features/auth/authApi";
 import LoginPage from "../features/auth/LoginPage";
-import DashboardPage from "../features/dashboard/DashboardPage";
+import AuthenticatedApp from "./AuthenticatedApp";
 
 const accessTokenKey = "grocery.accessToken";
 
@@ -50,7 +50,7 @@ export default function App() {
 
   if (session) {
     return (
-      <DashboardPage
+      <AuthenticatedApp
         accessToken={session.accessToken}
         onSignOut={handleSignOut}
         username={session.username}

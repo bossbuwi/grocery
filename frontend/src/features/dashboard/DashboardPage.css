@@ -1,49 +1,11 @@
 .dashboard-shell {
   width: min(100% - 48px, 1080px);
-  min-height: 100vh;
   margin: 0 auto;
-}
-
-.dashboard-header {
-  display: flex;
-  min-height: 96px;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgb(35 54 37 / 10%);
-}
-
-.dashboard-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #234b36;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
-
-.dashboard-sign-out {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #dce3da;
-  border-radius: 9px;
-  background: rgb(255 255 253 / 75%);
-  color: #315d3d;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background 150ms ease, border-color 150ms ease;
-}
-
-.dashboard-sign-out:hover {
-  border-color: #b7c8b3;
-  background: #fff;
 }
 
 .dashboard-content {
   max-width: 760px;
-  margin: clamp(56px, 10vh, 100px) auto 60px;
+  margin: 32px auto 60px;
 }
 
 .dashboard-content h1 {
@@ -57,10 +19,17 @@
   gap: 20px;
 }
 
+.dashboard-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 9px;
+}
+
 .dashboard-title-group h1 {
   overflow-wrap: anywhere;
 }
 
+.dashboard-add-item,
 .dashboard-add-store {
   display: inline-flex;
   min-height: 46px;
@@ -81,18 +50,34 @@
   transition: background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
+.dashboard-add-item {
+  border-color: #dce3da;
+  background: #fffefa;
+  box-shadow: none;
+  color: #315d3d;
+}
+
+.dashboard-add-item:hover {
+  transform: translateY(-1px);
+  border-color: #bac8b6;
+  background: #f7f9f4;
+  box-shadow: 0 8px 18px rgb(34 49 34 / 6%);
+}
+
 .dashboard-add-store:hover {
   transform: translateY(-1px);
   background: #264d32;
   box-shadow: 0 11px 22px rgb(49 93 61 / 20%);
 }
 
+.dashboard-add-item:focus-visible,
 .dashboard-add-store:focus-visible,
 .dashboard-success__dismiss:focus-visible {
   outline: 3px solid rgb(117 147 111 / 45%);
   outline-offset: 3px;
 }
 
+.dashboard-add-item svg,
 .dashboard-add-store svg {
   width: 18px;
   height: 18px;
@@ -317,12 +302,8 @@
     width: min(100% - 36px, 1080px);
   }
 
-  .dashboard-header {
-    min-height: 78px;
-  }
-
   .dashboard-content {
-    margin-top: 60px;
+    margin-top: 30px;
   }
 
   .dashboard-title-row {
@@ -331,9 +312,15 @@
     gap: 18px;
   }
 
+  .dashboard-actions {
+    width: 100%;
+  }
+
+  .dashboard-add-item,
   .dashboard-add-store {
     width: 100%;
     min-height: 48px;
+    padding: 0 10px;
   }
 
   .dashboard-intro {
