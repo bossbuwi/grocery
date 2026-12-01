@@ -1,0 +1,137 @@
+.store-form {
+  display: grid;
+  gap: 24px;
+}
+
+.store-form__field {
+  display: grid;
+  gap: 9px;
+}
+
+.store-form__label {
+  color: #334436;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.store-form__input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 15px;
+  border: 1px solid #dfe5dc;
+  border-radius: 12px;
+  outline: none;
+  background: #fff;
+  color: #263b2c;
+  font-size: 14px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.store-form__input::placeholder {
+  color: #a2aaa1;
+}
+
+.store-form__input:focus {
+  border-color: #75936f;
+  box-shadow: 0 0 0 4px rgb(117 147 111 / 15%);
+}
+
+.store-form__input[aria-invalid="true"] {
+  border-color: #bd6257;
+}
+
+.store-form__hint {
+  margin: 0;
+  color: #8a9289;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.store-form__error {
+  margin: -10px 0 0;
+  color: #963b35;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.store-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.store-form__cancel,
+.store-form__submit {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.store-form__cancel {
+  border-color: #dce3da;
+  background: #fff;
+  color: #526252;
+}
+
+.store-form__cancel:hover:not(:disabled) {
+  border-color: #bac8b6;
+  background: #f7f9f4;
+}
+
+.store-form__submit {
+  background: #315d3d;
+  color: #fff;
+}
+
+.store-form__submit:hover:not(:disabled) {
+  background: #264d32;
+}
+
+.store-form__cancel:disabled,
+.store-form__submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.store-form__cancel:focus-visible,
+.store-form__submit:focus-visible,
+.store-form__input:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
+.store-form__spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: store-form-spin 700ms linear infinite;
+}
+
+@keyframes store-form-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 420px) {
+  .store-form__actions {
+    flex-direction: column-reverse;
+  }
+
+  .store-form__cancel,
+  .store-form__submit {
+    width: 100%;
+  }
+}

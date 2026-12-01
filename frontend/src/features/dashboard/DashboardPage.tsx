@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import BrandMark from "../../shared/components/BrandMark";
+import StoreFormDialog from "../stores/components/StoreFormDialog";
+import StoreList from "../stores/components/StoreList";
+import type { StoreResponse } from "../stores/storeApi";
 import StatCard from "./components/StatCard";
 import { getDashboardSummary } from "./dashboardApi";
 import type { DashboardSummary } from "./dashboardApi";
@@ -20,7 +23,16 @@ export default function DashboardPage({
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(true);
-  const [retryCount, setRetryCount] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isStoreDialogOpen, setIsStoreDialogOpen] = useState(false);
+  const [storeCreatedNotice, setStoreCreatedNotice] = useState<string | null>(
+    null,
+  );
+
+  function openStoreDialog() {
+    setStoreCreatedNotice(null);
+    setIsStoreDialogOpen(true);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +62,13 @@ export default function DashboardPage({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, retryCount]);
+  }, [accessToken, refreshKey]);
+
+  function handleStoreCreated(store: StoreResponse) {
+    setIsStoreDialogOpen(false);
+    setStoreCreatedNotice(`${store.name} was added to your stores.`);
+    setRefreshKey((key) => key + 1);
+  }
 
   const itemIcon: ReactNode = (
     <svg viewBox="0 0 24 24" fill="none">
@@ -79,11 +97,42 @@ export default function DashboardPage({
       </header>
 
       <section className="dashboard-content" aria-labelledby="dashboard-title">
-        <p className="eyebrow">YOUR GROCERY SPACE</p>
-        <h1 id="dashboard-title">Hello, {username}.</h1>
+        <div className="dashboard-title-row">
+          <div className="dashboard-title-group">
+            <p className="eyebrow">YOUR GROCERY SPACE</p>
+            <h1 id="dashboard-title">Hello, {username}.</h1>
+          </div>
+          <button
+            className="dashboard-add-store"
+            onClick={openStoreDialog}
+            type="button"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add store
+          </button>
+        </div>
         <p className="dashboard-intro">
           Welcome home. Your grocery dashboard is ready.
         </p>
+
+        {storeCreatedNotice && (
+          <div className="dashboard-success" role="status">
+            <span aria-hidden="true" className="dashboard-success__icon">
+              ✓
+            </span>
+            <span>{storeCreatedNotice}</span>
+            <button
+              aria-label="Dismiss confirmation"
+              className="dashboard-success__dismiss"
+              onClick={() => setStoreCreatedNotice(null)}
+              type="button"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <div className="dashboard-stats" aria-busy={isLoadingSummary}>
           <StatCard
@@ -109,13 +158,19 @@ export default function DashboardPage({
             <span>{summaryError}</span>
             <button
               className="retry-button"
-              onClick={() => setRetryCount((count) => count + 1)}
+              onClick={() => setRefreshKey((key) => key + 1)}
               type="button"
             >
               Retry
             </button>
           </div>
         )}
+
+        <StoreList
+          accessToken={accessToken}
+          onAddStore={openStoreDialog}
+          refreshKey={refreshKey}
+        />
 
         <div className="dashboard-welcome-card">
           <span className="dashboard-card-icon" aria-hidden="true">
@@ -130,6 +185,14 @@ export default function DashboardPage({
           </div>
         </div>
       </section>
+
+      {isStoreDialogOpen && (
+        <StoreFormDialog
+          accessToken={accessToken}
+          onCancel={() => setIsStoreDialogOpen(false)}
+          onCreated={handleStoreCreated}
+        />
+      )}
     </main>
   );
 }
