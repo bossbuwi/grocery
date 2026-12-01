@@ -157,15 +157,16 @@ export default function ItemList({
                             {item.name}
                           </span>
                           <span className="catalog-item__meta">
-                            {item.barcode
-                              ? `Barcode: ${item.barcode}`
-                              : "No barcode"}
-                            <span aria-hidden="true"> · </span>
-                            {item.stores.length}{" "}
-                            {item.stores.length === 1 ? "store" : "stores"} with
-                            prices
-                            <span aria-hidden="true"> · </span>
-                            View details
+                            <span>
+                              {item.barcode
+                                ? `Barcode: ${item.barcode}`
+                                : "No barcode"}
+                            </span>
+                            <span>
+                              {item.stores.length}{" "}
+                              {item.stores.length === 1 ? "store" : "stores"}{" "}
+                              with prices
+                            </span>
                           </span>
                         </span>
                         <span
