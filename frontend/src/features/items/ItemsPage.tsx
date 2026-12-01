@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ItemDeleteDialog from "./components/ItemDeleteDialog";
 import ItemFormDialog from "./components/ItemFormDialog";
 import ItemList from "./components/ItemList";
 import PriceFormDialog from "../prices/components/PriceFormDialog";
@@ -21,19 +22,45 @@ export default function ItemsPage({
   refreshKey,
 }: ItemsPageProps) {
   const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<ItemResponse | null>(null);
+  const [deletingItem, setDeletingItem] = useState<ItemResponse | null>(null);
   const [selectedItemForPrice, setSelectedItemForPrice] =
     useState<ItemReadResponse | null>(null);
-  const [itemCreatedNotice, setItemCreatedNotice] = useState<string | null>(
+  const [itemChangedNotice, setItemChangedNotice] = useState<string | null>(
     null,
   );
   const [priceCreatedNotice, setPriceCreatedNotice] = useState<string | null>(
     null,
   );
 
-  function handleItemCreated(item: ItemResponse) {
+  function handleItemSaved(item: ItemResponse) {
+    const wasEditing = editingItem !== null;
     setIsItemDialogOpen(false);
-    setItemCreatedNotice(`${item.name} was added to your items.`);
-    onItemCreated(item);
+    setEditingItem(null);
+
+    if (wasEditing) {
+      setItemChangedNotice(`${item.name} was updated.`);
+      onCatalogChanged();
+    } else {
+      setItemChangedNotice(`${item.name} was added to your items.`);
+      onItemCreated(item);
+    }
+  }
+
+  function openCreateItemDialog() {
+    setEditingItem(null);
+    setIsItemDialogOpen(true);
+  }
+
+  function handleEditItem(item: ItemResponse) {
+    setEditingItem(item);
+    setIsItemDialogOpen(true);
+  }
+
+  function handleItemDeleted(item: ItemResponse) {
+    setDeletingItem(null);
+    setItemChangedNotice(`${item.name} was deleted.`);
+    onCatalogChanged();
   }
 
   function handlePriceCreated(storeName: string) {
@@ -70,12 +97,12 @@ export default function ItemsPage({
         </button>
       </header>
 
-      {itemCreatedNotice && (
+      {itemChangedNotice && (
         <div className="items-page__success" role="status">
-          <span>{itemCreatedNotice}</span>
+          <span>{itemChangedNotice}</span>
           <button
             aria-label="Dismiss confirmation"
-            onClick={() => setItemCreatedNotice(null)}
+            onClick={() => setItemChangedNotice(null)}
             type="button"
           >
             ×
@@ -99,15 +126,31 @@ export default function ItemsPage({
       <ItemList
         accessToken={accessToken}
         onAddPrice={setSelectedItemForPrice}
-        onAddItem={() => setIsItemDialogOpen(true)}
+        onAddItem={openCreateItemDialog}
+        onDeleteItem={setDeletingItem}
+        onEditItem={handleEditItem}
         refreshKey={refreshKey}
       />
 
       {isItemDialogOpen && (
         <ItemFormDialog
+          key={editingItem?.id ?? "new-item"}
           accessToken={accessToken}
-          onCancel={() => setIsItemDialogOpen(false)}
-          onCreated={handleItemCreated}
+          item={editingItem}
+          onCancel={() => {
+            setIsItemDialogOpen(false);
+            setEditingItem(null);
+          }}
+          onSaved={handleItemSaved}
+        />
+      )}
+
+      {deletingItem && (
+        <ItemDeleteDialog
+          accessToken={accessToken}
+          item={deletingItem}
+          onCancel={() => setDeletingItem(null)}
+          onDeleted={handleItemDeleted}
         />
       )}
 

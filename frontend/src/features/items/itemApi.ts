@@ -1,4 +1,4 @@
-import { requestJson } from "../../shared/api/httpClient";
+import { requestJson, requestNoContent } from "../../shared/api/httpClient";
 
 export type ItemResponse = {
   id: number;
@@ -28,6 +28,32 @@ export function createItem(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ name, barcode }),
+  });
+}
+
+export function updateItem(
+  accessToken: string,
+  itemId: number,
+  name: string,
+  barcode: string | null,
+): Promise<ItemResponse> {
+  return requestJson<ItemResponse>(`/items/item/${itemId}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ name, barcode }),
+  });
+}
+
+export function deleteItem(
+  accessToken: string,
+  itemId: number,
+): Promise<void> {
+  return requestNoContent(`/items/item/${itemId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
 }
 

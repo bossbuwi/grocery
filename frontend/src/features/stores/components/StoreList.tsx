@@ -23,6 +23,7 @@ export default function StoreList({
   const { error, isLoading, retry, stores } = useStores(accessToken, refreshKey);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [expandedStoreId, setExpandedStoreId] = useState<number | null>(null);
   const matchingStores = (stores ?? []).filter((store) =>
     store.name.toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase()),
   );
@@ -127,9 +128,24 @@ export default function StoreList({
             <>
               <ul aria-label="All saved stores" className="store-catalog__list">
                 {pageStores.map((store) => (
-                  <li className="store-catalog__list-item" key={store.id}>
-                    <details className="store-card">
-                      <summary className="store-card__summary">
+                  <li
+                    className={`store-card${
+                      expandedStoreId === store.id ? " store-card--open" : ""
+                    }`}
+                    key={store.id}
+                  >
+                    <div className="store-card__header">
+                      <button
+                        aria-controls={`store-panel-${store.id}`}
+                        aria-expanded={expandedStoreId === store.id}
+                        className="store-card__toggle"
+                        onClick={() =>
+                          setExpandedStoreId((expandedId) =>
+                            expandedId === store.id ? null : store.id,
+                          )
+                        }
+                        type="button"
+                      >
                         <span aria-hidden="true" className="store-card__icon">
                           <svg viewBox="0 0 24 24" fill="none">
                             <path d="M4 10v9h16v-9M3 10l1.5-5h15L21 10" />
@@ -150,75 +166,80 @@ export default function StoreList({
                           aria-hidden="true"
                           className="store-card__chevron"
                         />
-                      </summary>
-                      <div className="store-card__details">
-                        {store.items.length === 0 ? (
-                          <p className="store-card__empty">
-                            No item prices have been added for this store yet.
-                          </p>
-                        ) : (
-                          <ul
-                            aria-label={`Priced items at ${store.name}`}
-                            className="store-card__items"
+                      </button>
+                      <div
+                        aria-label={`Actions for ${store.name}`}
+                        className="store-card__actions"
+                        role="group"
+                      >
+                        <button
+                          aria-label={`Edit ${store.name}`}
+                          className="store-card__edit"
+                          onClick={() => onEditStore(store)}
+                          type="button"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
                           >
-                            {store.items.map((item) => (
-                              <li
-                                className="store-card__item"
-                                key={item.id}
-                              >
-                                <span className="store-card__item-copy">
-                                  <span className="store-card__item-name">
-                                    {item.name}
-                                  </span>
-                                  {item.barcode && (
-                                    <span className="store-card__barcode">
-                                      Barcode: {item.barcode}
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="store-card__price">
-                                  <span>Price</span>
-                                  <strong>{item.price.toFixed(2)}</strong>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        <div className="store-card__actions">
-                          <button
-                            aria-label={`Edit ${store.name}`}
-                            className="store-card__edit"
-                            onClick={() => onEditStore(store)}
-                            type="button"
+                            <path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
+                            <path d="m14.8 6.7 3 3" />
+                          </svg>
+                          Edit
+                        </button>
+                        <button
+                          aria-label={`Delete ${store.name}`}
+                          className="store-card__delete"
+                          onClick={() => onDeleteStore(store)}
+                          type="button"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
                           >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                            >
-                              <path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
-                              <path d="m14.8 6.7 3 3" />
-                            </svg>
-                            Edit store
-                          </button>
-                          <button
-                            aria-label={`Delete ${store.name}`}
-                            className="store-card__delete"
-                            onClick={() => onDeleteStore(store)}
-                            type="button"
-                          >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                            >
-                              <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3" />
-                            </svg>
-                            Delete
-                          </button>
-                        </div>
+                            <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3" />
+                          </svg>
+                          Delete
+                        </button>
                       </div>
-                    </details>
+                    </div>
+                    <div
+                      className="store-card__details"
+                      hidden={expandedStoreId !== store.id}
+                      id={`store-panel-${store.id}`}
+                    >
+                      {store.items.length === 0 ? (
+                        <p className="store-card__empty">
+                          No item prices have been added for this store yet.
+                        </p>
+                      ) : (
+                        <ul
+                          aria-label={`Priced items at ${store.name}`}
+                          className="store-card__items"
+                        >
+                          {store.items.map((item) => (
+                            <li className="store-card__item" key={item.id}>
+                              <span className="store-card__item-copy">
+                                <span className="store-card__item-name">
+                                  {item.name}
+                                </span>
+                                {item.barcode && (
+                                  <span className="store-card__barcode">
+                                    Barcode: {item.barcode}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="store-card__price">
+                                <span>Price</span>
+                                <strong>{item.price.toFixed(2)}</strong>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

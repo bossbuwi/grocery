@@ -1,25 +1,27 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import ModalDialog from "../../../shared/components/ModalDialog";
-import { createItem } from "../itemApi";
+import { createItem, updateItem } from "../itemApi";
 import type { ItemResponse } from "../itemApi";
 import "./ItemFormDialog.css";
 
 type ItemFormDialogProps = {
   accessToken: string;
+  item: ItemResponse | null;
   onCancel: () => void;
-  onCreated: (item: ItemResponse) => void;
+  onSaved: (item: ItemResponse) => void;
 };
 
 const barcodePattern = /^\d{8,13}$/;
 
 export default function ItemFormDialog({
   accessToken,
+  item,
   onCancel,
-  onCreated,
+  onSaved,
 }: ItemFormDialogProps) {
-  const [name, setName] = useState("");
-  const [barcode, setBarcode] = useState("");
+  const [name, setName] = useState(item?.name ?? "");
+  const [barcode, setBarcode] = useState(item?.barcode ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const nameInputId = useId();
@@ -27,6 +29,7 @@ export default function ItemFormDialog({
   const nameHintId = useId();
   const barcodeHintId = useId();
   const errorId = useId();
+  const isEditing = item !== null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,17 +48,24 @@ export default function ItemFormDialog({
     setError(null);
     setIsSubmitting(true);
     try {
-      const item = await createItem(
-        accessToken,
-        normalizedName,
-        normalizedBarcode || null,
-      );
-      onCreated(item);
+      const savedItem = isEditing
+        ? await updateItem(
+            accessToken,
+            item.id,
+            normalizedName,
+            normalizedBarcode || null,
+          )
+        : await createItem(
+            accessToken,
+            normalizedName,
+            normalizedBarcode || null,
+          );
+      onSaved(savedItem);
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "We couldn't add this item. Please try again.",
+          : `We couldn't ${isEditing ? "update" : "add"} this item. Please try again.`,
       );
       setIsSubmitting(false);
     }
@@ -63,10 +73,14 @@ export default function ItemFormDialog({
 
   return (
     <ModalDialog
-      description="Add a grocery item to your catalog. You can compare store prices later."
+      description={
+        isEditing
+          ? "Update the item name or barcode in your grocery catalog."
+          : "Add a grocery item to your catalog. You can compare store prices later."
+      }
       isBusy={isSubmitting}
       onClose={onCancel}
-      title="Add an item"
+      title={isEditing ? "Edit item" : "Add an item"}
     >
       <form
         aria-busy={isSubmitting}
@@ -150,16 +164,22 @@ export default function ItemFormDialog({
           </button>
           <button
             className="item-form__submit"
-            disabled={isSubmitting || !name.trim()}
+            disabled={
+              isSubmitting ||
+              !name.trim() ||
+              (isEditing &&
+                name.trim() === item.name &&
+                (barcode.trim() || null) === item.barcode)
+            }
             type="submit"
           >
             {isSubmitting ? (
               <>
                 <span aria-hidden="true" className="item-form__spinner" />
-                Adding item...
+                {isEditing ? "Saving changes..." : "Adding item..."}
               </>
             ) : (
-              "Add item"
+              isEditing ? "Save changes" : "Add item"
             )}
           </button>
         </div>

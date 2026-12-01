@@ -1,6 +1,6 @@
 import { useState } from "react";
 import useItems from "../useItems";
-import type { ItemReadResponse } from "../itemApi";
+import type { ItemReadResponse, ItemResponse } from "../itemApi";
 import "./ItemList.css";
 
 const pageSize = 10;
@@ -8,6 +8,8 @@ const pageSize = 10;
 type ItemListProps = {
   accessToken: string;
   onAddPrice: (item: ItemReadResponse) => void;
+  onDeleteItem: (item: ItemResponse) => void;
+  onEditItem: (item: ItemResponse) => void;
   onAddItem: () => void;
   refreshKey: number;
 };
@@ -15,12 +17,15 @@ type ItemListProps = {
 export default function ItemList({
   accessToken,
   onAddPrice,
+  onDeleteItem,
+  onEditItem,
   onAddItem,
   refreshKey,
 }: ItemListProps) {
   const { error, isLoading, items, retry } = useItems(accessToken, refreshKey);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
   const matchingItems = (items ?? []).filter((item) => {
     return (
@@ -129,9 +134,24 @@ export default function ItemList({
             <>
               <ul aria-label="All saved items" className="item-catalog__list">
                 {pageItems.map((item) => (
-                  <li className="item-catalog__list-item" key={item.id}>
-                    <details className="catalog-item">
-                      <summary className="catalog-item__summary">
+                  <li
+                    className={`catalog-item${
+                      expandedItemId === item.id ? " catalog-item--open" : ""
+                    }`}
+                    key={item.id}
+                  >
+                    <div className="catalog-item__header">
+                      <button
+                        aria-controls={`item-panel-${item.id}`}
+                        aria-expanded={expandedItemId === item.id}
+                        className="catalog-item__toggle"
+                        onClick={() =>
+                          setExpandedItemId((expandedId) =>
+                            expandedId === item.id ? null : item.id,
+                          )
+                        }
+                        type="button"
+                      >
                         <span aria-hidden="true" className="catalog-item__icon">
                           <svg viewBox="0 0 24 24" fill="none">
                             <path d="M5 8h14l-1.25 11H6.25L5 8Z" />
@@ -156,46 +176,88 @@ export default function ItemList({
                           aria-hidden="true"
                           className="catalog-item__chevron"
                         />
-                      </summary>
-                      <div className="catalog-item__details">
-                        {item.stores.length === 0 ? (
-                          <p className="catalog-item__empty">
-                            No store prices have been added for this item yet.
-                          </p>
-                        ) : (
-                          <ul
-                            aria-label={`Prices for ${item.name}`}
-                            className="catalog-item__stores"
-                          >
-                            {item.stores.map((store) => (
-                              <li
-                                className="catalog-item__store"
-                                key={store.id}
-                              >
-                                <span className="catalog-item__store-name">
-                                  {store.name}
-                                </span>
-                                <span className="catalog-item__price">
-                                  <span>Price</span>
-                                  <strong>{store.price.toFixed(2)}</strong>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                      </button>
+                      <div
+                        aria-label={`Actions for ${item.name}`}
+                        className="catalog-item__actions"
+                        role="group"
+                      >
                         <button
                           aria-label={`Add a price for ${item.name}`}
                           className="catalog-item__add-price"
                           onClick={() => onAddPrice(item)}
                           type="button"
                         >
-                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
                             <path d="M12 5v14M5 12h14" />
                           </svg>
                           Add price
                         </button>
+                        <button
+                          aria-label={`Edit ${item.name}`}
+                          className="catalog-item__edit"
+                          onClick={() => onEditItem(item)}
+                          type="button"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
+                            <path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
+                            <path d="m14.8 6.7 3 3" />
+                          </svg>
+                          Edit
+                        </button>
+                        <button
+                          aria-label={`Delete ${item.name}`}
+                          className="catalog-item__delete"
+                          onClick={() => onDeleteItem(item)}
+                          type="button"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
+                            <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3" />
+                          </svg>
+                          Delete
+                        </button>
                       </div>
-                    </details>
+                    </div>
+                    <div
+                      className="catalog-item__details"
+                      hidden={expandedItemId !== item.id}
+                      id={`item-panel-${item.id}`}
+                    >
+                      {item.stores.length === 0 ? (
+                        <p className="catalog-item__empty">
+                          No store prices have been added for this item yet.
+                        </p>
+                      ) : (
+                        <ul
+                          aria-label={`Prices for ${item.name}`}
+                          className="catalog-item__stores"
+                        >
+                          {item.stores.map((store) => (
+                            <li className="catalog-item__store" key={store.id}>
+                              <span className="catalog-item__store-name">
+                                {store.name}
+                              </span>
+                              <span className="catalog-item__price">
+                                <span>Price</span>
+                                <strong>{store.price.toFixed(2)}</strong>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

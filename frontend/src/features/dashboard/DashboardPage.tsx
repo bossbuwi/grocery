@@ -218,8 +218,9 @@ export default function DashboardPage({
       {isItemDialogOpen && (
         <ItemFormDialog
           accessToken={accessToken}
+          item={null}
           onCancel={() => setIsItemDialogOpen(false)}
-          onCreated={handleItemCreated}
+          onSaved={handleItemCreated}
         />
       )}
     </main>
