@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import BasketPickerDialog from "./components/BasketPickerDialog";
 import { addBasketItem, getBaskets, removeBasketItem } from "./basketApi";
 import type { BasketResponse } from "./basketApi";
 import { getStores } from "../stores/storeApi";
@@ -21,6 +22,8 @@ export default function BasketsPage({
   const [stores, setStores] = useState<StoreReadResponse[]>([]);
   const [selectedBasketId, setSelectedBasketId] = useState<number | null>(null);
   const [selectedItemId, setSelectedItemId] = useState("");
+  const [basketSearchTerm, setBasketSearchTerm] = useState("");
+  const [isBasketPickerOpen, setIsBasketPickerOpen] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -77,6 +80,18 @@ export default function BasketsPage({
   const basketStore =
     stores.find((store) => store.id === selectedBasket?.storeId) ?? null;
   const pricedItems = basketStore?.items ?? [];
+  const normalizedBasketSearch = basketSearchTerm.trim().toLocaleLowerCase();
+  const matchingBaskets = baskets.filter((basket) => {
+    const searchText = [
+      basket.storeName,
+      String(basket.id),
+      basket.status,
+      ...basket.items.map((item) => item.itemName),
+    ]
+      .join(" ")
+      .toLocaleLowerCase();
+    return searchText.includes(normalizedBasketSearch);
+  });
 
   function updateBasket(updatedBasket: BasketResponse) {
     setBaskets((current) =>
@@ -85,6 +100,13 @@ export default function BasketsPage({
       ),
     );
     setSelectedBasketId(updatedBasket.id);
+  }
+
+  function selectBasket(basketId: number) {
+    setSelectedBasketId(basketId);
+    setSelectedItemId("");
+    setActionError(null);
+    setNotice(null);
   }
 
   async function handleAddItem(event: FormEvent<HTMLFormElement>) {
@@ -119,6 +141,7 @@ export default function BasketsPage({
         itemQuantity,
       );
       updateBasket(updatedBasket);
+      setSelectedItemId("");
       setNotice("Item added to the basket.");
     } catch (error) {
       setActionError(
@@ -214,48 +237,88 @@ export default function BasketsPage({
 
       {!isLoading && !loadError && baskets.length > 0 && (
         <div className="baskets-page__workspace">
+          {selectedBasket && (
+            <button
+              aria-expanded={isBasketPickerOpen}
+              aria-haspopup="dialog"
+              className="basket-picker-trigger"
+              onClick={() => setIsBasketPickerOpen(true)}
+              type="button"
+            >
+              <span className="basket-picker-trigger__copy">
+                <span>Current basket</span>
+                <strong>
+                  {selectedBasket.storeName} · Basket #{selectedBasket.id}
+                </strong>
+                <span>
+                  {selectedBasket.items.length}{" "}
+                  {selectedBasket.items.length === 1 ? "item" : "items"} ·{" "}
+                  {selectedBasket.status === "ACTIVE" ? "Active" : "Closed"}
+                </span>
+              </span>
+              <span className="basket-picker-trigger__action">Change</span>
+            </button>
+          )}
+
           <section aria-label="Saved baskets" className="basket-list">
             <div className="basket-list__heading">
               <h2>Saved baskets</h2>
               <span>{baskets.length}</span>
             </div>
-            <ul>
-              {baskets.map((basket) => (
-                <li key={basket.id}>
-                  <button
-                    aria-current={
-                      selectedBasketId === basket.id ? "true" : undefined
-                    }
-                    className={`basket-list__item${selectedBasketId === basket.id ? " basket-list__item--selected" : ""}`}
-                    onClick={() => {
-                      setSelectedBasketId(basket.id);
-                      setSelectedItemId("");
-                      setActionError(null);
-                      setNotice(null);
-                    }}
-                    type="button"
-                  >
-                    <span className="basket-list__item-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M4 10h16l-1.4 9H5.4L4 10Z" />
-                        <path d="m7 10 2-5m8 5-2-5M8 14v2m8-2v2" />
-                      </svg>
-                    </span>
-                    <span className="basket-list__item-copy">
-                      <strong>{basket.storeName}</strong>
-                      <span>
-                        {basket.items.length}{" "}
-                        {basket.items.length === 1 ? "item" : "items"} ·{" "}
-                        {basket.status === "ACTIVE" ? "Active" : "Closed"}
+            <label className="basket-list__search">
+              <input
+                aria-label="Search baskets"
+                onChange={(event) => setBasketSearchTerm(event.target.value)}
+                placeholder="Search baskets"
+                type="search"
+                value={basketSearchTerm}
+              />
+            </label>
+            <p className="basket-list__results" aria-live="polite">
+              {matchingBaskets.length}{" "}
+              {matchingBaskets.length === 1 ? "basket" : "baskets"}
+            </p>
+            {matchingBaskets.length === 0 ? (
+              <p className="basket-list__empty" role="status">
+                No baskets match “{basketSearchTerm}”.
+              </p>
+            ) : (
+              <ul className="basket-list__entries">
+                {matchingBaskets.map((basket) => (
+                  <li key={basket.id}>
+                    <button
+                      aria-current={
+                        selectedBasketId === basket.id ? "true" : undefined
+                      }
+                      className={`basket-list__item${selectedBasketId === basket.id ? " basket-list__item--selected" : ""}`}
+                      onClick={() => selectBasket(basket.id)}
+                      type="button"
+                    >
+                      <span
+                        className="basket-list__item-icon"
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none">
+                          <path d="M4 10h16l-1.4 9H5.4L4 10Z" />
+                          <path d="m7 10 2-5m8 5-2-5M8 14v2m8-2v2" />
+                        </svg>
                       </span>
-                    </span>
-                    <span className="basket-list__item-total">
-                      {basket.total.toFixed(2)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      <span className="basket-list__item-copy">
+                        <strong>{basket.storeName}</strong>
+                        <span>
+                          Basket #{basket.id} · {basket.items.length}{" "}
+                          {basket.items.length === 1 ? "item" : "items"} ·{" "}
+                          {basket.status === "ACTIVE" ? "Active" : "Closed"}
+                        </span>
+                      </span>
+                      <span className="basket-list__item-total">
+                        {basket.total.toFixed(2)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {selectedBasket && (
@@ -267,6 +330,10 @@ export default function BasketsPage({
                 <div>
                   <p className="baskets-page__eyebrow">BASKET DETAILS</p>
                   <h2 id="basket-detail-title">{selectedBasket.storeName}</h2>
+                  <p className="basket-detail__header-total">
+                    <span>Total</span>
+                    <strong>{selectedBasket.total.toFixed(2)}</strong>
+                  </p>
                 </div>
                 <span
                   className={`basket-detail__status${selectedBasket.status === "ACTIVE" ? " basket-detail__status--active" : ""}`}
@@ -370,13 +437,21 @@ export default function BasketsPage({
                 </ul>
               )}
 
-              <footer className="basket-detail__total">
-                <span>Total</span>
-                <strong>{selectedBasket.total.toFixed(2)}</strong>
-              </footer>
             </section>
           )}
         </div>
+      )}
+
+      {isBasketPickerOpen && selectedBasket && (
+        <BasketPickerDialog
+          baskets={baskets}
+          onClose={() => setIsBasketPickerOpen(false)}
+          onSelect={(basket) => {
+            selectBasket(basket.id);
+            setIsBasketPickerOpen(false);
+          }}
+          selectedBasketId={selectedBasket.id}
+        />
       )}
     </main>
   );
