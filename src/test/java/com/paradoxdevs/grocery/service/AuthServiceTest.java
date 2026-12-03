@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -101,6 +102,10 @@ class AuthServiceTest {
 
         Authentication authentication = mock(Authentication.class);
         when(authentication.getName()).thenReturn("user");
+        UUID userUuid = UUID.randomUUID();
+        AppUser appUser = new AppUser();
+        appUser.setUuid(userUuid);
+        when(authentication.getPrincipal()).thenReturn(appUser);
         List<GrantedAuthority> authorities = List.of(
                 new SimpleGrantedAuthority("ROLE_USER"),
                 new SimpleGrantedAuthority("ROLE_ADMIN")
@@ -117,6 +122,10 @@ class AuthServiceTest {
         ArgumentCaptor<JwtEncoderParameters> parametersCaptor =
                 ArgumentCaptor.forClass(JwtEncoderParameters.class);
         verify(jwtEncoder).encode(parametersCaptor.capture());
+        assertEquals(
+                userUuid.toString(),
+                parametersCaptor.getValue().getClaims().getClaim("uuid")
+        );
         assertEquals(
                 "ROLE_USER ROLE_ADMIN",
                 parametersCaptor.getValue().getClaims().getClaim("scope")

@@ -79,6 +79,9 @@ public class AuthService {
         } catch (AuthenticationException exception) {
             throw new InvalidCredentialsException();
         }
+        if (!(authentication.getPrincipal() instanceof AppUser appUser)) {
+            throw new IllegalStateException("Authenticated principal must be an AppUser");
+        }
 
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -86,6 +89,7 @@ public class AuthService {
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(tokenLifetimeSeconds))
                 .subject(authentication.getName())
+                .claim("uuid", appUser.getUuid().toString())
                 .claim("scope", authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority)
                         .collect(Collectors.joining(" ")))
