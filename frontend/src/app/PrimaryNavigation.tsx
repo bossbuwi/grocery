@@ -1,7 +1,7 @@
 import BrandMark from "../shared/components/BrandMark";
 import "./PrimaryNavigation.css";
 
-export type AuthenticatedPage = "dashboard" | "stores" | "items";
+export type AuthenticatedPage = "dashboard" | "stores" | "items" | "baskets";
 
 type PrimaryNavigationProps = {
   activePage: AuthenticatedPage;
@@ -14,6 +14,7 @@ const navigationItems: { id: AuthenticatedPage; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "stores", label: "Stores" },
   { id: "items", label: "Items" },
+  { id: "baskets", label: "Baskets" },
 ];
 
 function NavigationIcon({ page }: { page: AuthenticatedPage }) {
@@ -31,6 +32,15 @@ function NavigationIcon({ page }: { page: AuthenticatedPage }) {
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
         <path d="M4 10v9h16v-9M3 10l1.5-5h15L21 10" />
         <path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 3 0M9 19v-5h6v5" />
+      </svg>
+    );
+  }
+
+  if (page === "baskets") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+        <path d="M4 10h16l-1.4 9H5.4L4 10Z" />
+        <path d="m7 10 2-5m8 5-2-5M8 14v2m8-2v2" />
       </svg>
     );
   }

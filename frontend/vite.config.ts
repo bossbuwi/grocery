@@ -13,6 +13,7 @@ export default defineConfig({
       "/items": process.env.GROCERY_API_TARGET ?? "http://localhost:8080",
       "/stores": process.env.GROCERY_API_TARGET ?? "http://localhost:8080",
       "/prices": process.env.GROCERY_API_TARGET ?? "http://localhost:8080",
+      "/baskets": process.env.GROCERY_API_TARGET ?? "http://localhost:8080",
       "/dashboard": process.env.GROCERY_API_TARGET ?? "http://localhost:8080",
     },
   },

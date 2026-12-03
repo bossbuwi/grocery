@@ -37,10 +37,19 @@
   background: #315d3d;
   box-shadow: 0 8px 18px rgb(49 93 61 / 15%);
   color: #fff;
-  cursor: not-allowed;
+  cursor: pointer;
   font-size: 13px;
   font-weight: 700;
-  opacity: 0.72;
+  transition: background 150ms ease;
+}
+
+.dashboard-create-basket:hover {
+  background: #264d32;
+}
+
+.dashboard-create-basket:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
 }
 
 .dashboard-success__dismiss:focus-visible {

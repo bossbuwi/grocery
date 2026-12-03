@@ -13,6 +13,7 @@ import "./DashboardPage.css";
 
 type DashboardPageProps = {
   accessToken: string;
+  onCreateBasket: () => void;
   onNavigateToItems: () => void;
   onNavigateToStores: () => void;
   onItemCreated: (item: ItemResponse) => void;
@@ -23,6 +24,7 @@ type DashboardPageProps = {
 
 export default function DashboardPage({
   accessToken,
+  onCreateBasket,
   onNavigateToItems,
   onNavigateToStores,
   onItemCreated,
@@ -113,10 +115,9 @@ export default function DashboardPage({
             <h1 id="dashboard-title">Hello, {username}.</h1>
           </div>
           <button
-            aria-label="Create basket (coming soon)"
+            aria-label="Create basket"
             className="dashboard-create-basket"
-            disabled
-            title="Basket creation is coming soon"
+            onClick={onCreateBasket}
             type="button"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">

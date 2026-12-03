@@ -1,0 +1,129 @@
+.basket-create-form {
+  display: grid;
+  gap: 22px;
+}
+
+.basket-create-form__field {
+  display: grid;
+  gap: 9px;
+}
+
+.basket-create-form__field label {
+  color: #334436;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.basket-create-form__field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid #dfe5dc;
+  border-radius: 11px;
+  outline: none;
+  background: #fff;
+  color: #334436;
+  font: inherit;
+  font-size: 13px;
+}
+
+.basket-create-form__field select:focus-visible {
+  border-color: #75936f;
+  outline: 3px solid rgb(117 147 111 / 22%);
+}
+
+.basket-create-form__field select[aria-invalid="true"] {
+  border-color: #bd6257;
+}
+
+.basket-create-form__status,
+.basket-create-form__empty p {
+  margin: 0;
+  color: #758175;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.basket-create-form__empty {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.basket-create-form__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: #963b35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.basket-create-form__error button {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #85352f;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.basket-create-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.basket-create-form__cancel,
+.basket-create-form__submit {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.basket-create-form__cancel {
+  border-color: #dce3da;
+  background: #fff;
+  color: #526252;
+}
+
+.basket-create-form__submit {
+  background: #315d3d;
+  color: #fff;
+}
+
+.basket-create-form__cancel:disabled,
+.basket-create-form__submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.basket-create-form__cancel:focus-visible,
+.basket-create-form__submit:focus-visible,
+.basket-create-form__error button:focus-visible {
+  outline: 3px solid rgb(117 147 111 / 45%);
+  outline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+  .basket-create-form__actions {
+    flex-direction: column-reverse;
+  }
+
+  .basket-create-form__cancel,
+  .basket-create-form__submit {
+    width: 100%;
+  }
+}
