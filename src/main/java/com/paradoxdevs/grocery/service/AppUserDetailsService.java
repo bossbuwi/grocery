@@ -2,7 +2,6 @@ package com.paradoxdevs.grocery.service;
 
 import com.paradoxdevs.grocery.repository.AppUserRepository;
 import com.paradoxdevs.grocery.entity.AppUser;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;

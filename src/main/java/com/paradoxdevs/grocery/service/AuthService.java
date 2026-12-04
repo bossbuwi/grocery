@@ -24,7 +24,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -85,14 +84,20 @@ public class AuthService {
 
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("grocery")
+                .issuer("grocery-be")
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(tokenLifetimeSeconds))
                 .subject(authentication.getName())
                 .claim("uuid", appUser.getUuid().toString())
-                .claim("scope", authentication.getAuthorities().stream()
+                .claim("roles", authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority)
-                        .collect(Collectors.joining(" ")))
+                        .filter(authority -> authority.startsWith("ROLE_"))
+                        .toList())
+                .claim("amr", authentication.getAuthorities().stream()
+                        .filter(authority ->
+                                authority.getAuthority().equals("FACTOR_PASSWORD"))
+                        .map(authority -> "pwd")
+                        .toList())
                 .build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(
                 org.springframework.security.oauth2.jwt.JwsHeader.with(MacAlgorithm.HS256).build(),

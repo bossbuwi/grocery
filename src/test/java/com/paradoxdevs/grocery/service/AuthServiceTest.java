@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,7 +96,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginBuildsScopeFromAuthenticatedAuthorities() {
+    void loginSeparatesRolesAndAuthenticationMethodClaims() {
         LoginRequest request = new LoginRequest();
         request.setUsername("user");
         request.setPassword("StrongPassword123");
@@ -108,7 +109,8 @@ class AuthServiceTest {
         when(authentication.getPrincipal()).thenReturn(appUser);
         List<GrantedAuthority> authorities = List.of(
                 new SimpleGrantedAuthority("ROLE_USER"),
-                new SimpleGrantedAuthority("ROLE_ADMIN")
+                new SimpleGrantedAuthority("ROLE_ADMIN"),
+                new SimpleGrantedAuthority("FACTOR_PASSWORD")
         );
         when(authentication.getAuthorities()).thenAnswer(invocation -> authorities);
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
@@ -127,8 +129,13 @@ class AuthServiceTest {
                 parametersCaptor.getValue().getClaims().getClaim("uuid")
         );
         assertEquals(
-                "ROLE_USER ROLE_ADMIN",
-                parametersCaptor.getValue().getClaims().getClaim("scope")
+                List.of("ROLE_USER", "ROLE_ADMIN"),
+                parametersCaptor.getValue().getClaims().getClaim("roles")
         );
+        assertEquals(
+                List.of("pwd"),
+                parametersCaptor.getValue().getClaims().getClaim("amr")
+        );
+        assertNull(parametersCaptor.getValue().getClaims().getClaim("scope"));
     }
 }
