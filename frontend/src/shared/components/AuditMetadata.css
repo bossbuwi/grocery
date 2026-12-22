@@ -1,0 +1,48 @@
+.audit-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.audit-metadata__entry {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgb(35 54 37 / 8%);
+  border-radius: 13px;
+  background: rgb(255 255 253 / 82%);
+}
+
+.audit-metadata__entry > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.audit-metadata__label {
+  color: #8a9289;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.audit-metadata__entry time {
+  color: #465448;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.audit-metadata__actor {
+  overflow-wrap: anywhere;
+  color: #526252;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .audit-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

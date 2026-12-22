@@ -1,24 +1,9 @@
 import { useState } from "react";
+import AuditMetadata from "../../../shared/components/AuditMetadata";
 import type { ItemReadResponse } from "../itemApi";
 import "./ItemDetails.css";
 
 const pageSize = 10;
-
-function formatAuditDate(value: string | null): string {
-  if (!value) {
-    return "Not recorded";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "Not recorded";
-  }
-
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
 
 type ItemDetailsProps = {
   item: ItemReadResponse;
@@ -82,39 +67,12 @@ export default function ItemDetails({
         </div>
       </header>
 
-      <section
-        aria-label="Item audit information"
-        className="item-details__audit"
-      >
-        <div className="item-details__audit-entry">
-          <div>
-            <span className="item-details__audit-label">Created date</span>
-            <time dateTime={item.createdDate ?? undefined}>
-              {formatAuditDate(item.createdDate)}
-            </time>
-          </div>
-          <div>
-            <span className="item-details__audit-label">Created by</span>
-            <span className="item-details__audit-actor">
-              {item.createdBy ?? "Not recorded"}
-            </span>
-          </div>
-        </div>
-        <div className="item-details__audit-entry">
-          <div>
-            <span className="item-details__audit-label">Updated date</span>
-            <time dateTime={item.updatedDate ?? undefined}>
-              {formatAuditDate(item.updatedDate)}
-            </time>
-          </div>
-          <div>
-            <span className="item-details__audit-label">Updated by</span>
-            <span className="item-details__audit-actor">
-              {item.updatedBy ?? "Not recorded"}
-            </span>
-          </div>
-        </div>
-      </section>
+      <AuditMetadata
+        createdBy={item.createdBy}
+        createdDate={item.createdDate}
+        updatedBy={item.updatedBy}
+        updatedDate={item.updatedDate}
+      />
 
       {item.stores.length === 0 ? (
         <div className="item-details__empty">

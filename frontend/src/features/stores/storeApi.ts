@@ -3,6 +3,10 @@ import { requestJson, requestNoContent } from "../../shared/api/httpClient";
 export type StoreResponse = {
   id: number;
   name: string;
+  createdBy: string | null;
+  createdDate: string | null;
+  updatedBy: string | null;
+  updatedDate: string | null;
 };
 
 export type StoreReadItem = {
