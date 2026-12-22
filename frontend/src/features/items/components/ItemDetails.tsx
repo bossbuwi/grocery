@@ -94,10 +94,10 @@ export default function ItemDetails({
             </time>
           </div>
           <div>
-            <span className="item-details__audit-label">
-              Created by (user UUID)
+            <span className="item-details__audit-label">Created by</span>
+            <span className="item-details__audit-actor">
+              {item.createdBy ?? "Not recorded"}
             </span>
-            <code>{item.createdBy ?? "Not recorded"}</code>
           </div>
         </div>
         <div className="item-details__audit-entry">
@@ -108,10 +108,10 @@ export default function ItemDetails({
             </time>
           </div>
           <div>
-            <span className="item-details__audit-label">
-              Updated by (user UUID)
+            <span className="item-details__audit-label">Updated by</span>
+            <span className="item-details__audit-actor">
+              {item.updatedBy ?? "Not recorded"}
             </span>
-            <code>{item.updatedBy ?? "Not recorded"}</code>
           </div>
         </div>
       </section>

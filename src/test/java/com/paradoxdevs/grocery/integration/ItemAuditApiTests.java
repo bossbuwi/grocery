@@ -78,8 +78,8 @@ class ItemAuditApiTests {
                                 }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.createdBy").value(user.getUuid().toString()))
-                .andExpect(jsonPath("$.updatedBy").value(user.getUuid().toString()))
+                .andExpect(jsonPath("$.createdBy").value(user.getUsername()))
+                .andExpect(jsonPath("$.updatedBy").value(user.getUsername()))
                 .andExpect(jsonPath("$.createdDate").isNotEmpty())
                 .andExpect(jsonPath("$.updatedDate").isNotEmpty())
                 .andReturn();
@@ -91,10 +91,25 @@ class ItemAuditApiTests {
         mockMvc.perform(get("/items/item/{id}", itemId)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.createdBy").value(user.getUuid().toString()))
-                .andExpect(jsonPath("$.updatedBy").value(user.getUuid().toString()))
+                .andExpect(jsonPath("$.createdBy").value(user.getUsername()))
+                .andExpect(jsonPath("$.updatedBy").value(user.getUsername()))
                 .andExpect(jsonPath("$.createdDate").value(createdDate.toString()))
                 .andExpect(jsonPath("$.updatedDate").isNotEmpty());
+
+        MvcResult listResult = mockMvc.perform(get("/items")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode itemFromList = null;
+        for (JsonNode listedItem : objectMapper.readTree(listResult.getResponse().getContentAsString())) {
+            if (listedItem.get("id").asLong() == itemId) {
+                itemFromList = listedItem;
+                break;
+            }
+        }
+        assertNotNull(itemFromList);
+        assertEquals(user.getUsername(), itemFromList.get("createdBy").asString());
+        assertEquals(user.getUsername(), itemFromList.get("updatedBy").asString());
 
         Item persistedItem = itemRepository.findById(itemId).orElseThrow();
         assertEquals(user.getUuid(), persistedItem.getCreatedBy());
@@ -113,8 +128,8 @@ class ItemAuditApiTests {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Whole milk"))
-                .andExpect(jsonPath("$.createdBy").value(user.getUuid().toString()))
-                .andExpect(jsonPath("$.updatedBy").value(user.getUuid().toString()))
+                .andExpect(jsonPath("$.createdBy").value(user.getUsername()))
+                .andExpect(jsonPath("$.updatedBy").value(user.getUsername()))
                 .andExpect(jsonPath("$.createdDate").value(createdDate.toString()))
                 .andExpect(jsonPath("$.updatedDate").isNotEmpty())
                 .andReturn();

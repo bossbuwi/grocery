@@ -6,6 +6,7 @@ import com.paradoxdevs.grocery.api.response.ItemResponse;
 import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.error.exception.ResourceNotFoundException;
 import com.paradoxdevs.grocery.mapper.ItemMapper;
+import com.paradoxdevs.grocery.repository.AppUserRepository;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
@@ -33,6 +34,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ItemServiceImplTest {
+    @Mock
+    private AppUserRepository appUserRepository;
+
     @Mock
     private ItemRepository itemRepository;
 
