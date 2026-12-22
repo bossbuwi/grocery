@@ -4,6 +4,22 @@ import "./ItemDetails.css";
 
 const pageSize = 10;
 
+function formatAuditDate(value: string | null): string {
+  if (!value) {
+    return "Not recorded";
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "Not recorded";
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
 type ItemDetailsProps = {
   item: ItemReadResponse;
   onBack: () => void;
@@ -65,6 +81,40 @@ export default function ItemDetails({
           </p>
         </div>
       </header>
+
+      <section
+        aria-label="Item audit information"
+        className="item-details__audit"
+      >
+        <div className="item-details__audit-entry">
+          <div>
+            <span className="item-details__audit-label">Created date</span>
+            <time dateTime={item.createdDate ?? undefined}>
+              {formatAuditDate(item.createdDate)}
+            </time>
+          </div>
+          <div>
+            <span className="item-details__audit-label">
+              Created by (user UUID)
+            </span>
+            <code>{item.createdBy ?? "Not recorded"}</code>
+          </div>
+        </div>
+        <div className="item-details__audit-entry">
+          <div>
+            <span className="item-details__audit-label">Updated date</span>
+            <time dateTime={item.updatedDate ?? undefined}>
+              {formatAuditDate(item.updatedDate)}
+            </time>
+          </div>
+          <div>
+            <span className="item-details__audit-label">
+              Updated by (user UUID)
+            </span>
+            <code>{item.updatedBy ?? "Not recorded"}</code>
+          </div>
+        </div>
+      </section>
 
       {item.stores.length === 0 ? (
         <div className="item-details__empty">

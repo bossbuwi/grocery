@@ -97,6 +97,50 @@
   font-size: 12px;
 }
 
+.item-details__audit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.item-details__audit-entry {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgb(35 54 37 / 8%);
+  border-radius: 13px;
+  background: rgb(255 255 253 / 82%);
+}
+
+.item-details__audit-entry > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.item-details__audit-label {
+  color: #8a9289;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.item-details__audit-entry time {
+  color: #465448;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.item-details__audit-entry code {
+  overflow-wrap: anywhere;
+  color: #526252;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .item-details__catalog {
   margin: 0;
   padding: 26px;
@@ -414,6 +458,10 @@
 
   .item-details__results-count {
     align-self: flex-end;
+  }
+
+  .item-details__audit {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

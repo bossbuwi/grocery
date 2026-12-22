@@ -16,6 +16,10 @@ public class ItemMapper {
         response.setId(item.getId());
         response.setName(item.getName());
         response.setBarcode(item.getBarcode());
+        response.setCreatedBy(item.getCreatedBy());
+        response.setCreatedDate(item.getCreatedDate());
+        response.setUpdatedBy(item.getUpdatedBy());
+        response.setUpdatedDate(item.getUpdatedDate());
         return response;
     }
 
@@ -24,6 +28,10 @@ public class ItemMapper {
         response.setId(item.getId());
         response.setName(item.getName());
         response.setBarcode(item.getBarcode());
+        response.setCreatedBy(item.getCreatedBy());
+        response.setCreatedDate(item.getCreatedDate());
+        response.setUpdatedBy(item.getUpdatedBy());
+        response.setUpdatedDate(item.getUpdatedDate());
         response.setStores(prices.stream().map(this::toStoreResponse).toList());
         return response;
     }

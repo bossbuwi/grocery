@@ -4,6 +4,10 @@ export type ItemResponse = {
   id: number;
   name: string;
   barcode: string | null;
+  createdBy: string | null;
+  createdDate: string | null;
+  updatedBy: string | null;
+  updatedDate: string | null;
 };
 
 export type ItemReadStore = {

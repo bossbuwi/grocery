@@ -7,6 +7,7 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.Map;
 import java.util.Optional;
@@ -30,9 +31,18 @@ public class JpaAuditConfig {
                 return Optional.of(user.getUuid());
             }
 
-            if (principal instanceof Map<?,?> map && map.containsKey("uuid")) {
-                String uuidStr = (String) map.get("uuid");
-                return Optional.of(UUID.fromString(uuidStr));
+            if (principal instanceof Jwt jwt) {
+                String uuid = jwt.getClaimAsString("uuid");
+                return uuid == null || uuid.isBlank()
+                        ? Optional.empty()
+                        : Optional.of(UUID.fromString(uuid));
+            }
+
+            if (principal instanceof Map<?, ?> map && map.containsKey("uuid")) {
+                Object uuid = map.get("uuid");
+                return uuid instanceof String uuidStr
+                        ? Optional.of(UUID.fromString(uuidStr))
+                        : Optional.empty();
             }
             return Optional.empty();
         };
