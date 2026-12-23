@@ -4,9 +4,12 @@ import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Price;
 import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.ErrorCode;
+import com.paradoxdevs.grocery.repository.AppUserRepository;
+import com.paradoxdevs.grocery.repository.BasketRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,9 +21,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,6 +51,15 @@ class BasketApiTests {
 
     @Autowired
     private PriceRepository priceRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private BasketRepository basketRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void createsListsReadsAndCalculatesBasketFromCurrentPrices() throws Exception {
@@ -130,6 +144,69 @@ class BasketApiTests {
         mockMvc.perform(get("/baskets/basket/{id}", basketId).header("Authorization", bearer(creatorToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
+    }
+
+    @Test
+    void auditsBasketCreationAndContentChangesByAuthenticatedUser() throws Exception {
+        String creatorToken = login("basket-audit-creator");
+        String modifierToken = login("basket-audit-modifier");
+        Store store = storeRepository.save(store("Audit Market"));
+        Item milk = itemRepository.save(item("Milk"));
+        priceRepository.save(price(milk, store, "3.49"));
+
+        long basketId = createBasket(creatorToken, store.getId());
+        var creator = appUserRepository.findByUsername("basket-audit-creator").orElseThrow();
+        var modifier = appUserRepository.findByUsername("basket-audit-modifier").orElseThrow();
+        entityManager.flush();
+        entityManager.clear();
+        var createdBasket = basketRepository.findById(basketId).orElseThrow();
+        Instant createdDate = createdBasket.getCreatedDate();
+        assertEquals(creator.getUuid(), createdBasket.getCreatedBy());
+        assertEquals(creator.getUuid(), createdBasket.getUpdatedBy());
+
+        mockMvc.perform(get("/baskets/basket/{id}", basketId)
+                        .header("Authorization", bearer(creatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdBy").value(creator.getUsername()))
+                .andExpect(jsonPath("$.updatedBy").value(creator.getUsername()))
+                .andExpect(jsonPath("$.createdDate").value(createdDate.toString()));
+
+        mockMvc.perform(get("/baskets").header("Authorization", bearer(creatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].createdBy").value(creator.getUsername()))
+                .andExpect(jsonPath("$[0].updatedBy").value(creator.getUsername()));
+
+        mockMvc.perform(post("/baskets/basket/{id}/items", basketId)
+                        .header("Authorization", bearer(modifierToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(addItemRequest(milk.getId(), 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedBy").value(modifier.getUsername()))
+                .andExpect(jsonPath("$.updatedDate").isNotEmpty());
+
+        entityManager.flush();
+        entityManager.clear();
+        var modifiedBasket = basketRepository.findById(basketId).orElseThrow();
+        assertEquals(creator.getUuid(), modifiedBasket.getCreatedBy());
+        assertEquals(modifier.getUuid(), modifiedBasket.getUpdatedBy());
+        assertEquals(createdDate, modifiedBasket.getCreatedDate());
+        assertFalse(modifiedBasket.getUpdatedDate().isBefore(createdDate));
+
+        mockMvc.perform(delete("/baskets/basket/{id}/items/{itemId}", basketId, milk.getId())
+                        .header("Authorization", bearer(creatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedBy").value(creator.getUsername()));
+
+        mockMvc.perform(post("/baskets/basket/{id}/close", basketId)
+                        .header("Authorization", bearer(modifierToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedBy").value(modifier.getUsername()));
+
+        entityManager.flush();
+        entityManager.clear();
+        var closedBasket = basketRepository.findById(basketId).orElseThrow();
+        assertEquals(creator.getUuid(), closedBasket.getCreatedBy());
+        assertEquals(modifier.getUuid(), closedBasket.getUpdatedBy());
     }
 
     @Test

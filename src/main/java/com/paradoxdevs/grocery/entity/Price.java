@@ -2,6 +2,7 @@ package com.paradoxdevs.grocery.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -13,8 +14,15 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(
@@ -24,6 +32,7 @@ import java.math.BigDecimal;
                 columnNames = {"item_id", "store_id"}
         )
 )
+@EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -42,4 +51,20 @@ public class Price {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
+
+    @CreatedBy
+    @Column(name = "created_by")
+    private UUID createdBy;
+
+    @CreatedDate
+    @Column(name = "created_date")
+    private Instant createdDate;
+
+    @LastModifiedBy
+    @Column(name = "updated_by")
+    private UUID updatedBy;
+
+    @LastModifiedDate
+    @Column(name = "updated_date")
+    private Instant updatedDate;
 }

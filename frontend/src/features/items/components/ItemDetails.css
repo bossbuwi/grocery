@@ -415,6 +415,7 @@
   .item-details__results-count {
     align-self: flex-end;
   }
+
 }
 
 @media (max-width: 380px) {

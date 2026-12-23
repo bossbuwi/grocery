@@ -14,6 +14,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -77,14 +78,26 @@ public class AuthService {
         } catch (AuthenticationException exception) {
             throw new InvalidCredentialsException();
         }
+        if (!(authentication.getPrincipal() instanceof AppUser appUser)) {
+            throw new IllegalStateException("Authenticated principal must be an AppUser");
+        }
 
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("grocery")
+                .issuer("grocery-be")
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(tokenLifetimeSeconds))
                 .subject(authentication.getName())
-                .claim("scope", "ROLE_USER")
+                .claim("uuid", appUser.getUuid().toString())
+                .claim("roles", authentication.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .filter(authority -> authority.startsWith("ROLE_"))
+                        .toList())
+                .claim("amr", authentication.getAuthorities().stream()
+                        .filter(authority ->
+                                authority.getAuthority().equals("FACTOR_PASSWORD"))
+                        .map(authority -> "pwd")
+                        .toList())
                 .build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(
                 org.springframework.security.oauth2.jwt.JwsHeader.with(MacAlgorithm.HS256).build(),

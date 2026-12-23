@@ -4,6 +4,7 @@ import com.paradoxdevs.grocery.entity.Item;
 import com.paradoxdevs.grocery.entity.Store;
 import com.paradoxdevs.grocery.error.ErrorCode;
 import com.paradoxdevs.grocery.repository.ItemRepository;
+import com.paradoxdevs.grocery.repository.PriceHistoryRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
 import org.junit.jupiter.api.Test;
@@ -12,10 +13,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,6 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class PriceApiTests {
     @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -38,6 +46,114 @@ class PriceApiTests {
 
     @Autowired
     private PriceRepository priceRepository;
+
+    @Autowired
+    private PriceHistoryRepository priceHistoryRepository;
+
+    @Test
+    void retainsCreateUpdateAndDeleteHistoryAfterPriceAndItemDeletion() throws Exception {
+        Item item = itemRepository.save(item("Milk"));
+        Store store = storeRepository.save(store("Market"));
+
+        MvcResult createResult = mockMvc.perform(post("/prices/price")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(item.getId(), store.getId(), "3.49")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.createdDate").isNotEmpty())
+                .andExpect(jsonPath("$.updatedDate").isNotEmpty())
+                .andReturn();
+        long priceId = objectMapper.readTree(createResult.getResponse().getContentAsString())
+                .get("id").asLong();
+
+        mockMvc.perform(put("/prices/price/{id}", priceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(item.getId(), store.getId(), "4.25")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(4.25))
+                .andExpect(jsonPath("$.createdDate").isNotEmpty())
+                .andExpect(jsonPath("$.updatedDate").isNotEmpty());
+
+        mockMvc.perform(get("/prices/history")
+                        .param("itemId", item.getId().toString())
+                        .param("storeId", store.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].eventType").value("CREATED"))
+                .andExpect(jsonPath("$[0].oldPrice").doesNotExist())
+                .andExpect(jsonPath("$[0].newPrice").value(3.49))
+                .andExpect(jsonPath("$[1].eventType").value("UPDATED"))
+                .andExpect(jsonPath("$[1].oldPrice").value(3.49))
+                .andExpect(jsonPath("$[1].newPrice").value(4.25));
+
+        mockMvc.perform(delete("/prices/price/{id}", priceId))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/prices/history")
+                        .param("itemId", item.getId().toString())
+                        .param("storeId", store.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[2].eventType").value("DELETED"))
+                .andExpect(jsonPath("$[2].oldPrice").value(4.25));
+
+        MvcResult recreateResult = mockMvc.perform(post("/prices/price")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(item.getId(), store.getId(), "5.00")))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long nextPriceId = objectMapper.readTree(recreateResult.getResponse().getContentAsString())
+                .get("id").asLong();
+        assertTrue(nextPriceId > 0);
+
+        mockMvc.perform(delete("/items/item/{id}", item.getId()))
+                .andExpect(status().isNoContent());
+        assertFalse(priceRepository.existsById(nextPriceId));
+        assertEquals(5, priceHistoryRepository.count());
+        mockMvc.perform(get("/prices/history")
+                        .param("itemId", item.getId().toString())
+                        .param("storeId", store.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(5)))
+                .andExpect(jsonPath("$[4].eventType").value("DELETED"))
+                .andExpect(jsonPath("$[4].oldPrice").value(5.00));
+    }
+
+    @Test
+    void recordsBothItemStorePairsWhenMovingAPrice() throws Exception {
+        Item oldItem = itemRepository.save(item("Old item"));
+        Item newItem = itemRepository.save(item("New item"));
+        Store oldStore = storeRepository.save(store("Old store"));
+        Store newStore = storeRepository.save(store("New store"));
+
+        MvcResult createResult = mockMvc.perform(post("/prices/price")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(oldItem.getId(), oldStore.getId(), "3.49")))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long priceId = objectMapper.readTree(createResult.getResponse().getContentAsString())
+                .get("id").asLong();
+
+        mockMvc.perform(put("/prices/price/{id}", priceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(newItem.getId(), newStore.getId(), "4.25")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/prices/history")
+                        .param("itemId", oldItem.getId().toString())
+                        .param("storeId", oldStore.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[1].oldItemId").value(oldItem.getId()))
+                .andExpect(jsonPath("$[1].oldStoreId").value(oldStore.getId()))
+                .andExpect(jsonPath("$[1].newItemId").value(newItem.getId()))
+                .andExpect(jsonPath("$[1].newStoreId").value(newStore.getId()));
+
+        mockMvc.perform(get("/prices/history")
+                        .param("itemId", newItem.getId().toString())
+                        .param("storeId", newStore.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].eventType").value("UPDATED"));
+    }
 
     @Test
     void createsListsFetchesUpdatesAndDeletesPrice() throws Exception {

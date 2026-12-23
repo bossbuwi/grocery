@@ -13,6 +13,10 @@ export type BasketResponse = {
   storeId: number;
   storeName: string;
   status: "ACTIVE" | "CLOSED";
+  createdBy: string | null;
+  createdDate: string | null;
+  updatedBy: string | null;
+  updatedDate: string | null;
   items: BasketItemResponse[];
   total: number;
 };
@@ -65,4 +69,14 @@ export function removeBasketItem(
       headers: { Authorization: `Bearer ${accessToken}` },
     },
   );
+}
+
+export function closeBasket(
+  accessToken: string,
+  basketId: number,
+): Promise<BasketResponse> {
+  return requestJson<BasketResponse>(`/baskets/basket/${basketId}/close`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
 }

@@ -1,3 +1,5 @@
+const apiBaseUrl = import.meta.env.DEV ? "http://localhost:8080" : "";
+
 async function getApiError(response: Response): Promise<string> {
   try {
     const body: unknown = await response.json();
@@ -23,7 +25,7 @@ async function requestResponse(
   path: string,
   init?: RequestInit,
 ): Promise<Response> {
-  const response = await fetch(path, init);
+  const response = await fetch(`${apiBaseUrl}${path}`, init);
   if (!response.ok) {
     throw new Error(await getApiError(response));
   }

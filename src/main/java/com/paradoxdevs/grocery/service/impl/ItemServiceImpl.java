@@ -11,14 +11,18 @@ import com.paradoxdevs.grocery.mapper.ItemMapper;
 import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
+import com.paradoxdevs.grocery.service.AuditUsernameResolver;
 import com.paradoxdevs.grocery.service.ItemService;
+import com.paradoxdevs.grocery.service.PriceHistoryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -26,17 +30,23 @@ public class ItemServiceImpl implements ItemService {
     private final ItemRepository itemRepository;
     private final PriceRepository priceRepository;
     private final BasketItemRepository basketItemRepository;
+    private final AuditUsernameResolver auditUsernameResolver;
+    private final PriceHistoryService priceHistoryService;
     private final ItemMapper itemMapper;
 
     public ItemServiceImpl(
             ItemRepository itemRepository,
             PriceRepository priceRepository,
             BasketItemRepository basketItemRepository,
+            AuditUsernameResolver auditUsernameResolver,
+            PriceHistoryService priceHistoryService,
             ItemMapper itemMapper
     ) {
         this.itemRepository = itemRepository;
         this.priceRepository = priceRepository;
         this.basketItemRepository = basketItemRepository;
+        this.auditUsernameResolver = auditUsernameResolver;
+        this.priceHistoryService = priceHistoryService;
         this.itemMapper = itemMapper;
     }
 
@@ -48,7 +58,7 @@ public class ItemServiceImpl implements ItemService {
 
         Item savedItem = itemRepository.save(item);
         log.info("Created item id={}", savedItem.getId());
-        return itemMapper.toResponse(savedItem);
+        return itemMapper.toResponse(savedItem, findAuditUsernames(List.of(savedItem)));
     }
 
     @Override
@@ -59,9 +69,8 @@ public class ItemServiceImpl implements ItemService {
                     item.setBarcode(itemRequest.getBarcode());
                     Item updatedItem = itemRepository.save(item);
                     log.info("Updated item id={}", updatedItem.getId());
-                    return updatedItem;
+                    return itemMapper.toResponse(updatedItem, findAuditUsernames(List.of(updatedItem)));
                 })
-                .map(itemMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Item"));
     }
 
@@ -83,6 +92,8 @@ public class ItemServiceImpl implements ItemService {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }
 
+        List<Price> prices = priceRepository.findAllByItemIdIn(List.of(id));
+        priceHistoryService.recordDeleted(prices);
         priceRepository.deleteByItemId(id);
         itemRepository.delete(item);
         log.info("Deleted item id={}", id);
@@ -105,12 +116,20 @@ public class ItemServiceImpl implements ItemService {
                 .findAllByItemIdIn(itemIds)
                 .stream()
                 .collect(Collectors.groupingBy(price -> price.getItem().getId()));
+        Map<UUID, String> auditUsernames = findAuditUsernames(items);
 
         return items.stream()
                 .map(item -> itemMapper.toReadResponse(
                         item,
-                        pricesByItemId.getOrDefault(item.getId(), List.of())
+                        pricesByItemId.getOrDefault(item.getId(), List.of()),
+                        auditUsernames
                 ))
                 .toList();
+    }
+
+    private Map<UUID, String> findAuditUsernames(List<Item> items) {
+        return auditUsernameResolver.findUsernames(items.stream()
+                .flatMap(item -> Stream.of(item.getCreatedBy(), item.getUpdatedBy()))
+                .toList());
     }
 }

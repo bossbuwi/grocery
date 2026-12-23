@@ -11,6 +11,7 @@ import com.paradoxdevs.grocery.mapper.StoreMapper;
 import com.paradoxdevs.grocery.repository.BasketRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
+import com.paradoxdevs.grocery.service.AuditUsernameResolver;
 import com.paradoxdevs.grocery.service.StoreService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -26,17 +29,20 @@ public class StoreServiceImpl implements StoreService {
     private final StoreRepository storeRepository;
     private final PriceRepository priceRepository;
     private final BasketRepository basketRepository;
+    private final AuditUsernameResolver auditUsernameResolver;
     private final StoreMapper storeMapper;
 
     public StoreServiceImpl(
             StoreRepository storeRepository,
             PriceRepository priceRepository,
             BasketRepository basketRepository,
+            AuditUsernameResolver auditUsernameResolver,
             StoreMapper storeMapper
     ) {
         this.storeRepository = storeRepository;
         this.priceRepository = priceRepository;
         this.basketRepository = basketRepository;
+        this.auditUsernameResolver = auditUsernameResolver;
         this.storeMapper = storeMapper;
     }
 
@@ -46,7 +52,7 @@ public class StoreServiceImpl implements StoreService {
         store.setName(storeRequest.getName());
         Store savedStore = storeRepository.save(store);
         log.info("Created store id={}", savedStore.getId());
-        return storeMapper.toResponse(savedStore);
+        return storeMapper.toResponse(savedStore, findAuditUsernames(List.of(savedStore)));
     }
 
     @Override
@@ -56,9 +62,8 @@ public class StoreServiceImpl implements StoreService {
                     store.setName(storeRequest.getName());
                     Store updatedStore = storeRepository.save(store);
                     log.info("Updated store id={}", updatedStore.getId());
-                    return updatedStore;
+                    return storeMapper.toResponse(updatedStore, findAuditUsernames(List.of(updatedStore)));
                 })
-                .map(storeMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Store"));
     }
 
@@ -105,12 +110,20 @@ public class StoreServiceImpl implements StoreService {
                 .findAllByStoreIdIn(storeIds)
                 .stream()
                 .collect(Collectors.groupingBy(price -> price.getStore().getId()));
+        Map<UUID, String> auditUsernames = findAuditUsernames(stores);
 
         return stores.stream()
                 .map(store -> storeMapper.toReadResponse(
                         store,
-                        pricesByStoreId.getOrDefault(store.getId(), List.of())
+                        pricesByStoreId.getOrDefault(store.getId(), List.of()),
+                        auditUsernames
                 ))
                 .toList();
+    }
+
+    private Map<UUID, String> findAuditUsernames(List<Store> stores) {
+        return auditUsernameResolver.findUsernames(stores.stream()
+                .flatMap(store -> Stream.of(store.getCreatedBy(), store.getUpdatedBy()))
+                .toList());
     }
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="7" author="grocery">
+        <addColumn tableName="app_users">
+            <column name="uuid" type="UUID">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_app_users_uuid"/>
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

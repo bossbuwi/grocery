@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AuditMetadata from "../../../shared/components/AuditMetadata";
 import type { ItemReadResponse } from "../itemApi";
 import "./ItemDetails.css";
 
@@ -65,6 +66,13 @@ export default function ItemDetails({
           </p>
         </div>
       </header>
+
+      <AuditMetadata
+        createdBy={item.createdBy}
+        createdDate={item.createdDate}
+        updatedBy={item.updatedBy}
+        updatedDate={item.updatedDate}
+      />
 
       {item.stores.length === 0 ? (
         <div className="item-details__empty">
