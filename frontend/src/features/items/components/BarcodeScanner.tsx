@@ -7,6 +7,20 @@ type BarcodeScannerProps = {
   onScan: (barcode: string) => void;
 };
 
+type CameraZoomRange = {
+  min: number;
+  max: number;
+  value: number;
+};
+
+type ZoomMediaTrackCapabilities = MediaTrackCapabilities & {
+  zoom?: DoubleRange;
+};
+
+type ZoomMediaTrackConstraintSet = MediaTrackConstraintSet & {
+  zoom?: number;
+};
+
 function getCameraError(error: unknown): string {
   if (error instanceof DOMException) {
     if (
@@ -35,6 +49,32 @@ export default function BarcodeScanner({ onScan }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onScanRef = useRef(onScan);
   const [error, setError] = useState<string | null>(null);
+  const [zoomRange, setZoomRange] = useState<CameraZoomRange | null>(null);
+  const [zoomError, setZoomError] = useState<string | null>(null);
+  const zoomTrackRef = useRef<MediaStreamTrack | null>(null);
+
+  async function handleZoomChange(value: number) {
+    const track = zoomTrackRef.current;
+    if (!track) {
+      return;
+    }
+
+    setZoomRange((current) => (current ? { ...current, value } : current));
+    setZoomError(null);
+    try {
+      await track.applyConstraints({
+        advanced: [{ zoom: value } as ZoomMediaTrackConstraintSet],
+      });
+    } catch {
+      const actualZoom = track.getSettings().zoom;
+      if (typeof actualZoom === "number") {
+        setZoomRange((current) =>
+          current ? { ...current, value: actualZoom } : current,
+        );
+      }
+      setZoomError("Camera zoom could not be changed.");
+    }
+  }
 
   useEffect(() => {
     onScanRef.current = onScan;
@@ -87,6 +127,41 @@ export default function BarcodeScanner({ onScan }: BarcodeScannerProps) {
         );
         if (disposed) {
           controls.stop();
+          return;
+        }
+
+        const stream = video.srcObject;
+        const track =
+          stream instanceof MediaStream ? stream.getVideoTracks()[0] : null;
+        if (!track) {
+          return;
+        }
+
+        if (typeof track.getCapabilities !== "function") {
+          return;
+        }
+        const capabilities = track.getCapabilities() as ZoomMediaTrackCapabilities;
+        const zoom = capabilities.zoom;
+        if (
+          !zoom ||
+          typeof zoom.min !== "number" ||
+          typeof zoom.max !== "number" ||
+          zoom.max <= zoom.min
+        ) {
+          return;
+        }
+
+        const initialZoom = Math.min(Math.max(2, zoom.min), zoom.max);
+        zoomTrackRef.current = track;
+        try {
+          await track.applyConstraints({
+            advanced: [{ zoom: initialZoom } as ZoomMediaTrackConstraintSet],
+          });
+          if (!disposed) {
+            setZoomRange({ min: zoom.min, max: zoom.max, value: initialZoom });
+          }
+        } catch {
+          zoomTrackRef.current = null;
         }
       } catch (cameraError) {
         if (!disposed) {
@@ -98,6 +173,7 @@ export default function BarcodeScanner({ onScan }: BarcodeScannerProps) {
     void startCamera();
     return () => {
       disposed = true;
+      zoomTrackRef.current = null;
       controls?.stop();
     };
   }, []);
@@ -114,17 +190,43 @@ export default function BarcodeScanner({ onScan }: BarcodeScannerProps) {
         </p>
       ) : (
         <>
-          <video
-            aria-label="Camera preview for barcode scanning"
-            autoPlay
-            className="barcode-scanner__video"
-            muted
-            playsInline
-            ref={videoRef}
-          />
+          <div className="barcode-scanner__viewport">
+            <video
+              aria-label="Camera preview for barcode scanning"
+              autoPlay
+              className="barcode-scanner__video"
+              muted
+              playsInline
+              ref={videoRef}
+            />
+            <div aria-hidden="true" className="barcode-scanner__overlay">
+              <span className="barcode-scanner__frame" />
+            </div>
+          </div>
           <p className="barcode-scanner__hint" role="status">
-            Point the camera at the product barcode.
+            Center the barcode inside the frame.
           </p>
+          {zoomRange && (
+            <label className="barcode-scanner__zoom">
+              <span>Zoom {zoomRange.value.toFixed(1)}×</span>
+              <input
+                aria-label="Camera zoom"
+                max={zoomRange.max}
+                min={zoomRange.min}
+                onChange={(event) =>
+                  void handleZoomChange(Number(event.target.value))
+                }
+                step="0.1"
+                type="range"
+                value={zoomRange.value}
+              />
+            </label>
+          )}
+          {zoomError && (
+            <p className="barcode-scanner__error" role="alert">
+              {zoomError}
+            </p>
+          )}
         </>
       )}
     </div>

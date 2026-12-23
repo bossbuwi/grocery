@@ -1,6 +1,6 @@
 .barcode-scanner {
   display: grid;
-  justify-items: start;
+  justify-items: stretch;
   gap: 10px;
   padding: 12px;
   border: 1px solid #e1e8dd;
@@ -8,13 +8,38 @@
   background: #f8faf6;
 }
 
+.barcode-scanner__viewport {
+  position: relative;
+  width: 100%;
+  max-height: 260px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: #202820;
+}
+
 .barcode-scanner__video {
   display: block;
   width: 100%;
-  max-height: 260px;
-  border-radius: 8px;
-  background: #202820;
+  height: 100%;
   object-fit: cover;
+}
+
+.barcode-scanner__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.barcode-scanner__frame {
+  width: 86%;
+  height: 34%;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 40%);
 }
 
 .barcode-scanner__hint,
@@ -30,5 +55,18 @@
 
 .barcode-scanner__error {
   color: #963b35;
+}
+
+.barcode-scanner__zoom {
+  display: grid;
+  gap: 6px;
+  color: #687668;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.barcode-scanner__zoom input {
+  width: 100%;
+  accent-color: #315d3d;
 }
 
