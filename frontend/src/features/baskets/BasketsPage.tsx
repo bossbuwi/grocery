@@ -5,6 +5,7 @@ import { addBasketItem, getBaskets, removeBasketItem } from "./basketApi";
 import type { BasketResponse } from "./basketApi";
 import { getStores } from "../stores/storeApi";
 import type { StoreReadResponse } from "../stores/storeApi";
+import AuditMetadata from "../../shared/components/AuditMetadata";
 import "./BasketsPage.css";
 
 type BasketsPageProps = {
@@ -341,6 +342,13 @@ export default function BasketsPage({
                   {selectedBasket.status === "ACTIVE" ? "Active" : "Closed"}
                 </span>
               </header>
+
+              <AuditMetadata
+                createdBy={selectedBasket.createdBy}
+                createdDate={selectedBasket.createdDate}
+                updatedBy={selectedBasket.updatedBy}
+                updatedDate={selectedBasket.updatedDate}
+              />
 
               {actionError && (
                 <div className="basket-detail__error" role="alert">

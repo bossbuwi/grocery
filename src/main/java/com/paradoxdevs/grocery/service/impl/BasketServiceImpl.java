@@ -20,16 +20,21 @@ import com.paradoxdevs.grocery.repository.BasketRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
+import com.paradoxdevs.grocery.service.AuditUsernameResolver;
 import com.paradoxdevs.grocery.service.BasketService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -40,6 +45,8 @@ public class BasketServiceImpl implements BasketService {
     private final ItemRepository itemRepository;
     private final PriceRepository priceRepository;
     private final BasketMapper basketMapper;
+    private final AuditUsernameResolver auditUsernameResolver;
+    private final AuditorAware<UUID> auditorAware;
 
     public BasketServiceImpl(
             BasketRepository basketRepository,
@@ -47,7 +54,9 @@ public class BasketServiceImpl implements BasketService {
             StoreRepository storeRepository,
             ItemRepository itemRepository,
             PriceRepository priceRepository,
-            BasketMapper basketMapper
+            BasketMapper basketMapper,
+            AuditUsernameResolver auditUsernameResolver,
+            AuditorAware<UUID> auditorAware
     ) {
         this.basketRepository = basketRepository;
         this.basketItemRepository = basketItemRepository;
@@ -55,6 +64,8 @@ public class BasketServiceImpl implements BasketService {
         this.itemRepository = itemRepository;
         this.priceRepository = priceRepository;
         this.basketMapper = basketMapper;
+        this.auditUsernameResolver = auditUsernameResolver;
+        this.auditorAware = auditorAware;
     }
 
     @Override
@@ -69,24 +80,21 @@ public class BasketServiceImpl implements BasketService {
         Basket savedBasket = basketRepository.save(basket);
         log.info("Created basket id={} storeId={}", savedBasket.getId(), request.getStoreId());
         return basketRepository.findById(savedBasket.getId())
-                .map(basketMapper::toResponse)
+                .map(this::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Basket"));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BasketResponse> findAll() {
-        return basketRepository.findAll()
-                .stream()
-                .map(basketMapper::toResponse)
-                .toList();
+        return toResponses(basketRepository.findAll());
     }
 
     @Override
     @Transactional(readOnly = true)
     public BasketResponse findById(Long id) {
         return basketRepository.findById(id)
-                .map(basketMapper::toResponse)
+                .map(this::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Basket"));
     }
 
@@ -155,7 +163,8 @@ public class BasketServiceImpl implements BasketService {
             log.info("Added item to basket id={} itemId={} quantity={}",
                     basketId, entry.getKey(), entry.getValue());
         }
-        return basketMapper.toResponse(basket);
+        touchBasket(basket);
+        return toResponse(basket);
     }
 
     @Override
@@ -171,7 +180,8 @@ public class BasketServiceImpl implements BasketService {
 
         basket.getItems().remove(basketItem);
         log.info("Removed item from basket id={} itemId={}", basketId, itemId);
-        return basketMapper.toResponse(basket);
+        touchBasket(basket);
+        return toResponse(basket);
     }
 
     @Override
@@ -181,10 +191,40 @@ public class BasketServiceImpl implements BasketService {
                 .orElseThrow(() -> new ResourceNotFoundException("Basket"));
         if (basket.getStatus() == BasketStatus.ACTIVE) {
             basket.setStatus(BasketStatus.CLOSED);
+            touchBasket(basket);
             basketRepository.save(basket);
             log.info("Closed basket id={}", basketId);
         }
-        return basketMapper.toResponse(basket);
+        return toResponse(basket);
+    }
+
+    private BasketResponse toResponse(Basket basket) {
+        return basketMapper.toResponse(basket, findAuditUsernames(List.of(basket)));
+    }
+
+    private List<BasketResponse> toResponses(List<Basket> baskets) {
+        if (baskets.isEmpty()) {
+            return List.of();
+        }
+
+        Map<UUID, String> auditUsernames = findAuditUsernames(baskets);
+        return baskets.stream()
+                .map(basket -> basketMapper.toResponse(basket, auditUsernames))
+                .toList();
+    }
+
+    private Map<UUID, String> findAuditUsernames(List<Basket> baskets) {
+        return auditUsernameResolver.findUsernames(baskets.stream()
+                .flatMap(basket -> Stream.of(basket.getCreatedBy(), basket.getUpdatedBy()))
+                .toList());
+    }
+
+    private void touchBasket(Basket basket) {
+        UUID auditor = auditorAware.getCurrentAuditor()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Basket content changes require an authenticated auditor"));
+        basket.setUpdatedBy(auditor);
+        basket.setUpdatedDate(Instant.now());
     }
 
     private void requireActive(Basket basket) {

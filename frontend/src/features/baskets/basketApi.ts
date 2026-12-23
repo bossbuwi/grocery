@@ -13,6 +13,10 @@ export type BasketResponse = {
   storeId: number;
   storeName: string;
   status: "ACTIVE" | "CLOSED";
+  createdBy: string | null;
+  createdDate: string | null;
+  updatedBy: string | null;
+  updatedDate: string | null;
   items: BasketItemResponse[];
   total: number;
 };
