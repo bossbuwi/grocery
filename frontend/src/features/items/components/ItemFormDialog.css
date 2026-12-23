@@ -42,6 +42,34 @@
   box-shadow: 0 0 0 4px rgb(117 147 111 / 15%);
 }
 
+.item-form__barcode-actions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.item-form__scan {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #dce3da;
+  border-radius: 9px;
+  background: #fff;
+  color: #315d3d;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.item-form__scan:hover:not(:disabled) {
+  border-color: #bac8b6;
+  background: #f7f9f4;
+}
+
+.item-form__scan:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .item-form__hint {
   margin: 0;
   color: #8a9289;
@@ -107,6 +135,7 @@
 
 .item-form__cancel:focus-visible,
 .item-form__submit:focus-visible,
+.item-form__scan:focus-visible,
 .item-form__input:focus-visible {
   outline: 3px solid rgb(117 147 111 / 45%);
   outline-offset: 3px;

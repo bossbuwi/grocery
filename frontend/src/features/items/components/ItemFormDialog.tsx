@@ -1,9 +1,11 @@
-import { useId, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import type { FormEvent } from "react";
 import ModalDialog from "../../../shared/components/ModalDialog";
 import { createItem, updateItem } from "../itemApi";
 import type { ItemResponse } from "../itemApi";
 import "./ItemFormDialog.css";
+
+const BarcodeScanner = lazy(() => import("./BarcodeScanner"));
 
 type ItemFormDialogProps = {
   accessToken: string;
@@ -22,6 +24,7 @@ export default function ItemFormDialog({
 }: ItemFormDialogProps) {
   const [name, setName] = useState(item?.name ?? "");
   const [barcode, setBarcode] = useState(item?.barcode ?? "");
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const nameInputId = useId();
@@ -132,7 +135,9 @@ export default function ItemFormDialog({
               }
             }}
             placeholder="8–13 digits"
-            aria-describedby={error ? `${barcodeHintId} ${errorId}` : barcodeHintId}
+            aria-describedby={
+              error ? `${barcodeHintId} ${errorId}` : barcodeHintId
+            }
             aria-invalid={Boolean(
               error &&
                 barcode.trim() &&
@@ -142,9 +147,44 @@ export default function ItemFormDialog({
             type="text"
             value={barcode}
           />
-          <p className="item-form__hint" id={barcodeHintId}>
-            Enter 8–13 digits if you have the barcode.
-          </p>
+          <div className="item-form__barcode-actions">
+            <button
+              className="item-form__scan"
+              disabled={isSubmitting}
+              onClick={() => {
+                setError(null);
+                setIsScannerOpen((open) => !open);
+              }}
+              type="button"
+            >
+              {isScannerOpen ? "Close scanner" : "Scan barcode"}
+            </button>
+            <p className="item-form__hint" id={barcodeHintId}>
+              Enter 8–13 digits or scan the product’s barcode.
+            </p>
+          </div>
+          {isScannerOpen && (
+            <Suspense
+              fallback={
+                <p className="item-form__hint" role="status">
+                  Loading barcode scanner...
+                </p>
+              }
+            >
+              <BarcodeScanner
+                onScan={(scannedBarcode) => {
+                  if (!barcodePattern.test(scannedBarcode)) {
+                    setError("Scanned barcode must contain 8 to 13 digits.");
+                    setIsScannerOpen(false);
+                    return;
+                  }
+                  setBarcode(scannedBarcode);
+                  setError(null);
+                  setIsScannerOpen(false);
+                }}
+              />
+            </Suspense>
+          )}
         </div>
 
         {error && (
