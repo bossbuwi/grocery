@@ -14,13 +14,18 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class FrontendStaticResourceTests {
+    private static final String DEPLOYED_FRONTEND_ORIGIN =
+            "https://grocery-service-930485398968.us-central1.run.app";
     private static final Pattern JAVASCRIPT_BUNDLE =
             Pattern.compile("src=\"([^\"]+\\.js)\"");
+    private static final Pattern STYLESHEET_BUNDLE =
+            Pattern.compile("href=\"([^\"]+\\.css)\"");
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,8 +45,23 @@ class FrontendStaticResourceTests {
                 indexResult.getResponse().getContentAsString());
         org.junit.jupiter.api.Assertions.assertTrue(scriptMatcher.find());
 
-        mockMvc.perform(get(scriptMatcher.group(1)))
-                .andExpect(status().isOk());
+        mockMvc.perform(get(scriptMatcher.group(1))
+                        .header("Origin", DEPLOYED_FRONTEND_ORIGIN))
+                .andExpect(status().isOk())
+                .andExpect(header().string(
+                        "Access-Control-Allow-Origin",
+                        DEPLOYED_FRONTEND_ORIGIN));
+
+        Matcher stylesheetMatcher = STYLESHEET_BUNDLE.matcher(
+                indexResult.getResponse().getContentAsString());
+        org.junit.jupiter.api.Assertions.assertTrue(stylesheetMatcher.find());
+
+        mockMvc.perform(get(stylesheetMatcher.group(1))
+                        .header("Origin", DEPLOYED_FRONTEND_ORIGIN))
+                .andExpect(status().isOk())
+                .andExpect(header().string(
+                        "Access-Control-Allow-Origin",
+                        DEPLOYED_FRONTEND_ORIGIN));
 
         mockMvc.perform(get("/items"))
                 .andExpect(status().isUnauthorized());
