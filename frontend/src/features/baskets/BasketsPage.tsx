@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import BasketCloseDialog from "./components/BasketCloseDialog";
 import BasketPickerDialog from "./components/BasketPickerDialog";
 import { addBasketItem, getBaskets, removeBasketItem } from "./basketApi";
 import type { BasketResponse } from "./basketApi";
@@ -25,6 +26,9 @@ export default function BasketsPage({
   const [selectedItemId, setSelectedItemId] = useState("");
   const [basketSearchTerm, setBasketSearchTerm] = useState("");
   const [isBasketPickerOpen, setIsBasketPickerOpen] = useState(false);
+  const [basketToClose, setBasketToClose] = useState<BasketResponse | null>(
+    null,
+  );
   const [quantity, setQuantity] = useState("1");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -78,6 +82,10 @@ export default function BasketsPage({
 
   const selectedBasket =
     baskets.find((basket) => basket.id === selectedBasketId) ?? null;
+  const activeBaskets = baskets.filter((basket) => basket.status === "ACTIVE");
+  const showMobileActiveBasket =
+    activeBaskets.length === 1 && selectedBasket?.status === "ACTIVE";
+  const showMobileBasketList = !showMobileActiveBasket;
   const basketStore =
     stores.find((store) => store.id === selectedBasket?.storeId) ?? null;
   const pricedItems = basketStore?.items ?? [];
@@ -238,7 +246,7 @@ export default function BasketsPage({
 
       {!isLoading && !loadError && baskets.length > 0 && (
         <div className="baskets-page__workspace">
-          {selectedBasket && (
+          {selectedBasket && showMobileActiveBasket && (
             <button
               aria-expanded={isBasketPickerOpen}
               aria-haspopup="dialog"
@@ -247,7 +255,7 @@ export default function BasketsPage({
               type="button"
             >
               <span className="basket-picker-trigger__copy">
-                <span>Current basket</span>
+                <span>Active basket</span>
                 <strong>
                   {selectedBasket.storeName} · Basket #{selectedBasket.id}
                 </strong>
@@ -261,7 +269,10 @@ export default function BasketsPage({
             </button>
           )}
 
-          <section aria-label="Saved baskets" className="basket-list">
+          <section
+            aria-label="Saved baskets"
+            className={`basket-list${showMobileBasketList ? " basket-list--mobile-visible" : ""}`}
+          >
             <div className="basket-list__heading">
               <h2>Saved baskets</h2>
               <span>{baskets.length}</span>
@@ -336,11 +347,26 @@ export default function BasketsPage({
                     <strong>{selectedBasket.total.toFixed(2)}</strong>
                   </p>
                 </div>
-                <span
-                  className={`basket-detail__status${selectedBasket.status === "ACTIVE" ? " basket-detail__status--active" : ""}`}
-                >
-                  {selectedBasket.status === "ACTIVE" ? "Active" : "Closed"}
-                </span>
+                <div className="basket-detail__header-actions">
+                  <span
+                    className={`basket-detail__status${selectedBasket.status === "ACTIVE" ? " basket-detail__status--active" : ""}`}
+                  >
+                    {selectedBasket.status === "ACTIVE" ? "Active" : "Closed"}
+                  </span>
+                  {selectedBasket.status === "ACTIVE" && (
+                    <button
+                      className="basket-detail__close"
+                      onClick={() => {
+                        setActionError(null);
+                        setNotice(null);
+                        setBasketToClose(selectedBasket);
+                      }}
+                      type="button"
+                    >
+                      Close basket
+                    </button>
+                  )}
+                </div>
               </header>
 
               <AuditMetadata
@@ -459,6 +485,18 @@ export default function BasketsPage({
             setIsBasketPickerOpen(false);
           }}
           selectedBasketId={selectedBasket.id}
+        />
+      )}
+      {basketToClose && (
+        <BasketCloseDialog
+          accessToken={accessToken}
+          basket={basketToClose}
+          onCancel={() => setBasketToClose(null)}
+          onClosed={(updatedBasket) => {
+            updateBasket(updatedBasket);
+            setBasketToClose(null);
+            setNotice("Basket closed. It is now read-only.");
+          }}
         />
       )}
     </main>

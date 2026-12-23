@@ -380,6 +380,13 @@
   margin-bottom: 18px;
 }
 
+.basket-detail__header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
 .basket-detail__header h2 {
   margin: 0;
   color: #28372c;
@@ -421,6 +428,23 @@
   border-color: #d7e5d2;
   background: #f3f8f0;
   color: #426b49;
+}
+
+.basket-detail__close {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #e3e7e0;
+  border-radius: 9px;
+  background: #fff;
+  color: #59665a;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.basket-detail__close:hover {
+  border-color: #c8d2c5;
+  background: #f7f9f5;
 }
 
 .basket-detail__add-form {
@@ -718,6 +742,7 @@
 .basket-list__item:focus-visible,
 .basket-picker__option:focus-visible,
 .basket-detail__add:focus-visible,
+.basket-detail__close:focus-visible,
 .basket-items__remove:focus-visible {
   outline: 3px solid rgb(117 147 111 / 45%);
   outline-offset: 3px;
@@ -736,6 +761,10 @@
 @media (max-width: 759px) {
   .basket-list {
     display: none;
+  }
+
+  .basket-list--mobile-visible {
+    display: flex;
   }
 
   .basket-picker-trigger {
@@ -777,6 +806,15 @@
   .basket-detail__add {
     grid-column: 1 / -1;
     width: 100%;
+  }
+
+  .basket-detail__header {
+    align-items: flex-start;
+  }
+
+  .basket-detail__header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .basket-items__row {

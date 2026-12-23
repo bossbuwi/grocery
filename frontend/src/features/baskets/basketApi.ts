@@ -70,3 +70,13 @@ export function removeBasketItem(
     },
   );
 }
+
+export function closeBasket(
+  accessToken: string,
+  basketId: number,
+): Promise<BasketResponse> {
+  return requestJson<BasketResponse>(`/baskets/basket/${basketId}/close`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
