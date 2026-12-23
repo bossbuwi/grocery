@@ -13,6 +13,7 @@ import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.service.AuditUsernameResolver;
 import com.paradoxdevs.grocery.service.ItemService;
+import com.paradoxdevs.grocery.service.PriceHistoryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class ItemServiceImpl implements ItemService {
     private final PriceRepository priceRepository;
     private final BasketItemRepository basketItemRepository;
     private final AuditUsernameResolver auditUsernameResolver;
+    private final PriceHistoryService priceHistoryService;
     private final ItemMapper itemMapper;
 
     public ItemServiceImpl(
@@ -37,12 +39,14 @@ public class ItemServiceImpl implements ItemService {
             PriceRepository priceRepository,
             BasketItemRepository basketItemRepository,
             AuditUsernameResolver auditUsernameResolver,
+            PriceHistoryService priceHistoryService,
             ItemMapper itemMapper
     ) {
         this.itemRepository = itemRepository;
         this.priceRepository = priceRepository;
         this.basketItemRepository = basketItemRepository;
         this.auditUsernameResolver = auditUsernameResolver;
+        this.priceHistoryService = priceHistoryService;
         this.itemMapper = itemMapper;
     }
 
@@ -88,6 +92,8 @@ public class ItemServiceImpl implements ItemService {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }
 
+        List<Price> prices = priceRepository.findAllByItemIdIn(List.of(id));
+        priceHistoryService.recordDeleted(prices);
         priceRepository.deleteByItemId(id);
         itemRepository.delete(item);
         log.info("Deleted item id={}", id);

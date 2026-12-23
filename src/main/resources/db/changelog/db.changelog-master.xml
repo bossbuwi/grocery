@@ -14,4 +14,5 @@
     <include file="changes/008-add-item-audit-fields.xml" relativeToChangelogFile="true"/>
     <include file="changes/009-add-store-audit-fields.xml" relativeToChangelogFile="true"/>
     <include file="changes/010-add-basket-audit-fields.xml" relativeToChangelogFile="true"/>
+    <include file="changes/011-add-price-audit-and-history.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

@@ -13,12 +13,18 @@ import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.repository.StoreRepository;
+import com.paradoxdevs.grocery.service.AuditUsernameResolver;
+import com.paradoxdevs.grocery.service.PriceHistoryService;
 import com.paradoxdevs.grocery.service.PriceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+
 @Slf4j
 @Service
 public class PriceServiceImpl implements PriceService {
@@ -27,19 +33,25 @@ public class PriceServiceImpl implements PriceService {
     private final ItemRepository itemRepository;
     private final StoreRepository storeRepository;
     private final PriceMapper priceMapper;
+    private final AuditUsernameResolver auditUsernameResolver;
+    private final PriceHistoryService priceHistoryService;
 
     public PriceServiceImpl(
             PriceRepository priceRepository,
             BasketItemRepository basketItemRepository,
             ItemRepository itemRepository,
             StoreRepository storeRepository,
-            PriceMapper priceMapper
+            PriceMapper priceMapper,
+            AuditUsernameResolver auditUsernameResolver,
+            PriceHistoryService priceHistoryService
     ) {
         this.priceRepository = priceRepository;
         this.basketItemRepository = basketItemRepository;
         this.itemRepository = itemRepository;
         this.storeRepository = storeRepository;
         this.priceMapper = priceMapper;
+        this.auditUsernameResolver = auditUsernameResolver;
+        this.priceHistoryService = priceHistoryService;
     }
 
     @Override
@@ -59,9 +71,10 @@ public class PriceServiceImpl implements PriceService {
         price.setPrice(request.getPrice());
 
         Price savedPrice = priceRepository.save(price);
+        priceHistoryService.recordCreated(savedPrice);
         log.info("Created price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return priceMapper.toResponse(savedPrice);
+        return toResponse(savedPrice);
     }
 
     @Override
@@ -85,20 +98,24 @@ public class PriceServiceImpl implements PriceService {
                 || !price.getStore().getId().equals(request.getStoreId()))) {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }
+        Long oldItemId = price.getItem().getId();
+        Long oldStoreId = price.getStore().getId();
+        var oldPrice = price.getPrice();
         price.setItem(item);
         price.setStore(store);
         price.setPrice(request.getPrice());
         Price savedPrice = priceRepository.save(price);
+        priceHistoryService.recordUpdated(savedPrice, oldItemId, oldStoreId, oldPrice);
         log.info("Updated price id={} itemId={} storeId={}",
                 savedPrice.getId(), request.getItemId(), request.getStoreId());
-        return priceMapper.toResponse(savedPrice);
+        return toResponse(savedPrice);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PriceResponse findById(Long id) {
         return priceRepository.findById(id)
-                .map(priceMapper::toResponse)
+                .map(this::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Price"));
     }
 
@@ -113,6 +130,7 @@ public class PriceServiceImpl implements PriceService {
             throw new ResourceHasChildrenException(basketItemCount, "BasketItem");
         }
 
+        priceHistoryService.recordDeleted(price);
         priceRepository.delete(price);
         log.info("Deleted price id={}", id);
     }
@@ -120,10 +138,21 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional(readOnly = true)
     public List<PriceResponse> findAll() {
-        return priceRepository.findAll()
-                .stream()
-                .map(priceMapper::toResponse)
+        List<Price> prices = priceRepository.findAll();
+        Map<UUID, String> auditUsernames = findAuditUsernames(prices);
+        return prices.stream()
+                .map(price -> priceMapper.toResponse(price, auditUsernames))
                 .toList();
+    }
+
+    private PriceResponse toResponse(Price price) {
+        return priceMapper.toResponse(price, findAuditUsernames(List.of(price)));
+    }
+
+    private Map<UUID, String> findAuditUsernames(List<Price> prices) {
+        return auditUsernameResolver.findUsernames(prices.stream()
+                .flatMap(price -> Stream.of(price.getCreatedBy(), price.getUpdatedBy()))
+                .toList());
     }
 
     private ResourceAlreadyExistsException duplicatePrice(PriceRequest request) {

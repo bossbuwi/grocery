@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
+import AuditMetadata from "../../../shared/components/AuditMetadata";
 import ModalDialog from "../../../shared/components/ModalDialog";
-import { getPrices, updatePrice } from "../priceApi";
-import type { PriceResponse } from "../priceApi";
+import { formatAuditDate } from "../../../shared/utils/formatAuditDate";
+import { getPriceHistory, getPrices, updatePrice } from "../priceApi";
+import type { PriceHistoryResponse, PriceResponse } from "../priceApi";
 import "./PriceEditDialog.css";
 
 type PriceEditDialogProps = {
@@ -29,6 +31,10 @@ export default function PriceEditDialog({
   storeName,
 }: PriceEditDialogProps) {
   const [priceId, setPriceId] = useState<number | null>(null);
+  const [savedPrice, setSavedPrice] = useState<PriceResponse | null>(null);
+  const [history, setHistory] = useState<PriceHistoryResponse[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [isLoadingPrice, setIsLoadingPrice] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -46,6 +52,10 @@ export default function PriceEditDialog({
       setIsLoadingPrice(true);
       setLoadError(null);
       setPriceId(null);
+      setSavedPrice(null);
+      setHistory([]);
+      setIsLoadingHistory(true);
+      setHistoryError(null);
       try {
         const prices = await getPrices(accessToken);
         const matchingPrice = prices.find(
@@ -58,6 +68,29 @@ export default function PriceEditDialog({
         }
         if (!cancelled) {
           setPriceId(matchingPrice.id);
+          setSavedPrice(matchingPrice);
+        }
+        try {
+          const priceHistory = await getPriceHistory(
+            accessToken,
+            itemId,
+            storeId,
+          );
+          if (!cancelled) {
+            setHistory(priceHistory);
+          }
+        } catch (error) {
+          if (!cancelled) {
+            setHistoryError(
+              error instanceof Error
+                ? error.message
+                : "We couldn't load this price's history.",
+            );
+          }
+        } finally {
+          if (!cancelled) {
+            setIsLoadingHistory(false);
+          }
         }
       } catch (error) {
         if (!cancelled) {
@@ -70,6 +103,7 @@ export default function PriceEditDialog({
       } finally {
         if (!cancelled) {
           setIsLoadingPrice(false);
+          setIsLoadingHistory(false);
         }
       }
     }
@@ -157,6 +191,15 @@ export default function PriceEditDialog({
             <span className="price-edit__store">{storeName}</span>
           </div>
 
+          {savedPrice && (
+            <AuditMetadata
+              createdBy={savedPrice.createdBy}
+              createdDate={savedPrice.createdDate}
+              updatedBy={savedPrice.updatedBy}
+              updatedDate={savedPrice.updatedDate}
+            />
+          )}
+
           <div className="price-edit__field">
             <label className="price-edit__label" htmlFor={priceInputId}>
               Price
@@ -185,6 +228,58 @@ export default function PriceEditDialog({
               Use a positive amount with up to 2 decimal places.
             </p>
           </div>
+
+          <section
+            aria-labelledby="price-history-title"
+            className="price-edit__history"
+          >
+            <h3 id="price-history-title">Price history</h3>
+            {isLoadingHistory ? (
+              <p className="price-edit__history-message" role="status">
+                Loading price history...
+              </p>
+            ) : historyError ? (
+              <p className="price-edit__history-message" role="alert">
+                {historyError}
+              </p>
+            ) : history.length === 0 ? (
+              <p className="price-edit__history-message">
+                No price history is recorded.
+              </p>
+            ) : (
+              <ol className="price-edit__history-list">
+                {history.map((entry) => (
+                  <li className="price-edit__history-entry" key={entry.id}>
+                    <div className="price-edit__history-copy">
+                      <strong>
+                        {entry.eventType === "CREATED"
+                          ? `Price set to ${entry.newPrice?.toFixed(2) ?? "—"}`
+                          : entry.eventType === "UPDATED"
+                            ? `${entry.oldPrice?.toFixed(2) ?? "—"} → ${entry.newPrice?.toFixed(2) ?? "—"}`
+                            : `Price removed (${entry.oldPrice?.toFixed(2) ?? "—"})`}
+                      </strong>
+                      {(entry.oldItemId !== entry.newItemId ||
+                        entry.oldStoreId !== entry.newStoreId) && (
+                        <span>
+                          {entry.oldItemId !== null &&
+                            `From item #${entry.oldItemId}, store #${entry.oldStoreId}`}
+                          {entry.oldItemId !== null &&
+                            entry.newItemId !== null &&
+                            " · "}
+                          {entry.newItemId !== null &&
+                            `To item #${entry.newItemId}, store #${entry.newStoreId}`}
+                        </span>
+                      )}
+                      <span>
+                        {entry.changedBy ?? "Unknown user"} ·{" "}
+                        {formatAuditDate(entry.changedDate)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
 
           {submitError && (
             <p className="price-edit__error" id={errorId} role="alert">

@@ -32,6 +32,58 @@
   font-size: 11px;
 }
 
+.price-edit__history {
+  display: grid;
+  gap: 10px;
+}
+
+.price-edit__history h3 {
+  margin: 0;
+  color: #465448;
+  font-size: 12px;
+}
+
+.price-edit__history-message {
+  margin: 0;
+  color: #858e84;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.price-edit__history-list {
+  display: grid;
+  max-height: 180px;
+  gap: 8px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.price-edit__history-entry {
+  padding: 10px 12px;
+  border: 1px solid #e8ede5;
+  border-radius: 9px;
+  background: #fafbf8;
+}
+
+.price-edit__history-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.price-edit__history-copy strong {
+  color: #334436;
+  font-size: 11px;
+}
+
+.price-edit__history-copy span {
+  overflow-wrap: anywhere;
+  color: #858e84;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .price-edit__field {
   display: grid;
   gap: 7px;

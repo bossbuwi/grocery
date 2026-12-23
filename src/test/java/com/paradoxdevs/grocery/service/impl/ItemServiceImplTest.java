@@ -10,6 +10,7 @@ import com.paradoxdevs.grocery.repository.BasketItemRepository;
 import com.paradoxdevs.grocery.repository.ItemRepository;
 import com.paradoxdevs.grocery.repository.PriceRepository;
 import com.paradoxdevs.grocery.service.AuditUsernameResolver;
+import com.paradoxdevs.grocery.service.PriceHistoryService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -38,6 +39,9 @@ import static org.mockito.Mockito.when;
 class ItemServiceImplTest {
     @Mock
     private AuditUsernameResolver auditUsernameResolver;
+
+    @Mock
+    private PriceHistoryService priceHistoryService;
 
     @Mock
     private ItemRepository itemRepository;
@@ -136,12 +140,14 @@ class ItemServiceImplTest {
     void deleteByIdRemovesItemPricesBeforeDeletingItem() {
         Item item = item(42L, "Milk X", "0001234567890");
         when(itemRepository.findById(42L)).thenReturn(Optional.of(item));
+        when(priceRepository.findAllByItemIdIn(List.of(42L))).thenReturn(List.of());
 
         itemService.deleteById(42L);
 
         InOrder deletionOrder = inOrder(itemRepository, priceRepository);
         deletionOrder.verify(itemRepository).findById(42L);
         verify(basketItemRepository).countByPriceItemId(42L);
+        verify(priceHistoryService).recordDeleted(List.of());
         deletionOrder.verify(priceRepository).deleteByItemId(42L);
         deletionOrder.verify(itemRepository).delete(item);
     }

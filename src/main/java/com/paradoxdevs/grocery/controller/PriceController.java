@@ -1,7 +1,9 @@
 package com.paradoxdevs.grocery.controller;
 
 import com.paradoxdevs.grocery.api.request.PriceRequest;
+import com.paradoxdevs.grocery.api.response.PriceHistoryResponse;
 import com.paradoxdevs.grocery.api.response.PriceResponse;
+import com.paradoxdevs.grocery.service.PriceHistoryService;
 import com.paradoxdevs.grocery.service.PriceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -21,9 +24,11 @@ import java.util.List;
 @RequestMapping("/prices")
 public class PriceController {
     private final PriceService priceService;
+    private final PriceHistoryService priceHistoryService;
 
-    public PriceController(PriceService priceService) {
+    public PriceController(PriceService priceService, PriceHistoryService priceHistoryService) {
         this.priceService = priceService;
+        this.priceHistoryService = priceHistoryService;
     }
 
     @PostMapping("/price")
@@ -36,6 +41,14 @@ public class PriceController {
     @GetMapping({"", "/"})
     public ResponseEntity<List<PriceResponse>> findAll() {
         return ResponseEntity.ok(priceService.findAll());
+    }
+
+    @GetMapping("/history")
+    public ResponseEntity<List<PriceHistoryResponse>> findHistory(
+            @RequestParam Long itemId,
+            @RequestParam Long storeId
+    ) {
+        return ResponseEntity.ok(priceHistoryService.findHistory(itemId, storeId));
     }
 
     @GetMapping("/price/{id}")

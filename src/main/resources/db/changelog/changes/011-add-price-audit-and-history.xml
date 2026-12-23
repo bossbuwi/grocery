@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="11" author="grocery">
+        <addColumn tableName="item_store_prices">
+            <column name="created_by" type="UUID"/>
+            <column name="created_date" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="updated_by" type="UUID"/>
+            <column name="updated_date" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+
+        <createTable tableName="price_history">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="price_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="old_item_id" type="BIGINT"/>
+            <column name="old_store_id" type="BIGINT"/>
+            <column name="old_price" type="DECIMAL(12, 2)"/>
+            <column name="new_item_id" type="BIGINT"/>
+            <column name="new_store_id" type="BIGINT"/>
+            <column name="new_price" type="DECIMAL(12, 2)"/>
+            <column name="changed_by" type="UUID"/>
+            <column name="changed_date" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="price_history" indexName="idx_price_history_item_store">
+            <column name="old_item_id"/>
+            <column name="old_store_id"/>
+        </createIndex>
+        <createIndex tableName="price_history" indexName="idx_price_history_new_item_store">
+            <column name="new_item_id"/>
+            <column name="new_store_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
